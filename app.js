@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=160";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=160";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=161";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=161";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -292,7 +292,7 @@ $("#btn-retry-offline").addEventListener("click", () => location.reload());
 $("#btn-signout").addEventListener("click", () => { $("#dlg-settings").close(); doSignOut(); });
 $("#btn-signout-ni").addEventListener("click", doSignOut);
 // The "Try Pagemarks" demo (see demo-fb.js): leaving erases the sandbox
-// ---------- Display: text size, Light/Dark, holidays (Settings → Display) ----------
+// ---------- Display: text size, Light/Dark, font, holidays (Settings → Display) ----------
 // Saved with your account (users/{uid}/meta/prefs), and copied to this browser ("pm-prefs") so the
 // page can apply them before it draws. Text size zooms the whole page, like Ctrl and + in a browser.
 const PREFS_KEY = "pm-prefs";
@@ -306,6 +306,7 @@ function applyPrefs() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161513" : "#3f8069");
   for (const r of document.querySelectorAll('input[name="pref-size"]')) r.checked = r.value === (prefs.size || "standard");
   for (const r of document.querySelectorAll('input[name="pref-theme"]')) r.checked = r.value === theme;
+  for (const r of document.querySelectorAll('input[name="pref-font"]')) r.checked = r.value === (prefs.font || "gentium");
   for (const k of HOLIDAY_KINDS) { const c = document.getElementById("pref-" + k); if (c) c.checked = !!prefs[k]; }
   const all = document.getElementById("pref-allfaiths");
   if (all) {
@@ -329,7 +330,7 @@ async function loadPrefs() {
     const snap = await getDoc(doc(db, "users", user.uid, "meta", "prefs"));
     if (snap.exists()) {
       const d = snap.data();
-      prefs = { size: d.size, theme: d.theme };
+      prefs = { size: d.size, theme: d.theme, font: d.font };
       for (const k of HOLIDAY_KINDS) prefs[k] = !!d[k];
       if (d.christian === undefined && d.religious) prefs.christian = true;   // the earlier single "Religious" box
       storePrefsLocally();
@@ -342,6 +343,7 @@ let prefsResize = 0;
 window.addEventListener("resize", () => { if (prefs.size && prefs.size !== "standard") { clearTimeout(prefsResize); prefsResize = setTimeout(() => window.pmApplyDisplay?.(prefs), 120); } });
 document.querySelectorAll('input[name="pref-size"]').forEach((r) => r.addEventListener("change", () => setPref("size", r.value)));
 document.querySelectorAll('input[name="pref-theme"]').forEach((r) => r.addEventListener("change", () => setPref("theme", r.value)));
+document.querySelectorAll('input[name="pref-font"]').forEach((r) => r.addEventListener("change", () => setPref("font", r.value)));
 for (const k of ["civic", "everyday", "christian", "jewish", "muslim", "hindu"]) {
   document.getElementById("pref-" + k)?.addEventListener("change", (e) => setPref(k, e.target.checked));
 }
@@ -3429,7 +3431,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "160";
+const APP_VERSION = "161";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

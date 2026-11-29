@@ -9,18 +9,18 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=160" sizes="any">
-  <link rel="icon" href="favicon.svg?v=160" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=160">
+  <link rel="icon" href="favicon.ico?v=161" sizes="any">
+  <link rel="icon" href="favicon.svg?v=161" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=161">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=160">
+  <link rel="manifest" href="manifest.webmanifest?v=161">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=160">
+  <link rel="stylesheet" href="styles.css?v=161">
   <script>
-    // Apply your Display choices (text size, Light/Dark) before the page draws, so it doesn't flash.
+    // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
     // Text size zooms the page like Ctrl and + does; on a small screen it grows only as far as it fits.
     // The page then picks its layout from the zoomed width (the mw760/mw700/mw560 classes in styles.css).
@@ -37,6 +37,15 @@
       [760, 700, 560].forEach(function (b) { h.classList.toggle("mw" + b, z !== 1 && ew <= b); });
       var dark = p.theme === "dark" || (p.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       if (dark) h.setAttribute("data-theme", "dark"); else h.removeAttribute("data-theme");
+      // Font (Settings → Display). Gentium Plus is the default; another font loads only if you choose it.
+      var f = { literata: 1, coelacanth: 1, atkinson: 1, device: 1 }[p.font] ? p.font : "";
+      if (f) h.setAttribute("data-font", f); else h.removeAttribute("data-font");
+      var gf = { literata: "Literata:ital,wght@0,400;0,700;1,400", atkinson: "Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400" }[f];
+      if (gf && !document.getElementById("font-" + f)) {
+        var l = document.createElement("link");
+        l.id = "font-" + f; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + gf + "&display=swap";
+        document.head.appendChild(l);
+      }
       return z;
     };
     try { window.pmApplyDisplay(JSON.parse(localStorage.getItem("pm-prefs") || "{}")); } catch (e) {}
@@ -48,7 +57,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=160", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=161", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -68,7 +77,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=160" alt="" class="welcome-icon">
+      <img src="icon.svg?v=161" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -116,7 +125,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=160" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=161" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -195,7 +204,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=160" alt="" width="36" height="36">
+          <img src="icon.svg?v=161" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -204,7 +213,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=160" alt="" width="36" height="36">
+          <img src="icon.svg?v=161" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -213,7 +222,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=160" alt="" width="36" height="36">
+          <img src="favicon.svg?v=161" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -378,7 +387,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=160" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=161" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -582,6 +591,16 @@
           </div>
         </fieldset>
         <fieldset class="seg-group">
+          <legend>Font</legend>
+          <div class="seg seg-wrap" role="radiogroup">
+            <label><input type="radio" name="pref-font" value="gentium"> Gentium Plus</label>
+            <label><input type="radio" name="pref-font" value="literata"> Literata</label>
+            <label><input type="radio" name="pref-font" value="coelacanth"> Coelacanth</label>
+            <label><input type="radio" name="pref-font" value="atkinson"> Atkinson Hyperlegible</label>
+            <label><input type="radio" name="pref-font" value="device"> Your device's font</label>
+          </div>
+        </fieldset>
+        <fieldset class="seg-group">
           <legend>Holidays on Home<span id="holiday-region" class="visually-hidden"></span></legend>
           <div class="hol-row">
             <label class="check" title="Like Independence Day and Thanksgiving"><input type="checkbox" id="pref-civic"> Civic</label>
@@ -696,6 +715,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=160"></script>
+  <script type="module" src="app.js?v=161"></script>
 </body>
 </html>
