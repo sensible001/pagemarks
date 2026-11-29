@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=149";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=149";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=150";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=150";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -677,6 +677,21 @@ async function startQuickPagemarks() {
   if (!quickOpened) { quickOpened = true; openQuick(); }
 }
 
+// ---------- Site icons ----------
+// The nightly checker reads the icon each site itself declares and saves its address on the
+// Pagemark (b.icon), so icons stay current. Without one, Google's icon service fills in; if that
+// fails too, the site's first letter. No referrer is sent, so a site can't see which page you're on.
+const GOOGLE_ICON = (host) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+function favImg(b, host, box) {
+  const own = typeof b.icon === "string" && /^(https:\/\/|data:image\/)/i.test(b.icon) ? b.icon : "";
+  const img = el("img", { alt: "", loading: "lazy", referrerpolicy: "no-referrer", src: own || GOOGLE_ICON(host) });
+  img.addEventListener("error", () => {
+    if (own && img.src !== GOOGLE_ICON(host)) { img.src = GOOGLE_ICON(host); return; }
+    box.textContent = host[0].toUpperCase();
+  });
+  return img;
+}
+
 // ---------- Your own order ----------
 // A title that starts with a number, a period and a closing parenthesis, then a space ("1.) Weather")
 // sorts by that number (natural sorting puts 2 before 10) and shows without it, so you see "Weather".
@@ -1016,9 +1031,7 @@ function renderItem(b) {
 
   const fav = el("div", { class: "fav", "aria-hidden": "true" });
   if (host) {
-    const img = el("img", { alt: "", loading: "lazy", src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` });
-    img.addEventListener("error", () => { fav.textContent = host[0].toUpperCase(); });
-    fav.append(img);
+    fav.append(favImg(b, host, fav));
   } else fav.textContent = "?";
 
   const title = el("a", { class: "bm-title", href: safeHref, target: "_blank", rel: "noopener noreferrer" }, ...titleParts(b.title || host || b.url));
@@ -1779,9 +1792,7 @@ function homeTile(b) {
   const href = parseUrl(b.url) ? parseUrl(b.url).href : "#";
   const fav = el("span", { class: "fav tile-fav" });
   if (host) {
-    const img = el("img", { alt: "", loading: "lazy", src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` });
-    img.addEventListener("error", () => { fav.textContent = host[0].toUpperCase(); });
-    fav.append(img);
+    fav.append(favImg(b, host, fav));
   }
   return el("li", { class: "home-row" },
     el("a", { class: "home-link", href, target: "_blank", rel: "noopener noreferrer", title: host },
@@ -3307,7 +3318,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "149";
+const APP_VERSION = "150";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

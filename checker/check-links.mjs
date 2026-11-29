@@ -260,6 +260,56 @@ const millis = (t) => (t && typeof t.toMillis === "function") ? t.toMillis() : (
 const safetyTotals = { malware: 0, adult: 0, newOwner: 0, strangeRedirect: 0, parked: 0, changed: 0, notFound: 0 };
 
 // Decides whether a Pagemark "may be unsafe" and why. Returns { risk, reg, scan } to save.
+// 4. The site's own icon (nightly): read the icon the page declares, make sure it really loads,
+//    and save its address on the Pagemark so the app shows the current one. Once per website a night.
+const ICON_REL = /(?:^|\s)(?:shortcut\s+)?icon(?:\s|$)|apple-touch-icon/i;
+function iconCandidates(html, base) {
+  const out = [];
+  const baseHref = (html.match(/<base\s[^>]*href\s*=\s*["']([^"']+)["']/i) || [])[1];
+  const root = (() => { try { return new URL(baseHref || base, base).href; } catch { return base; } })();
+  for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+    const attr = (n) => { const m = tag.match(new RegExp("\\b" + n + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i")); return m ? (m[1] ?? m[2] ?? m[3] ?? "") : ""; };
+    const rel = attr("rel");
+    if (!ICON_REL.test(rel)) continue;
+    const href = attr("href").trim();
+    if (!href) continue;
+    let url; try { url = new URL(href, root).href; } catch { continue; }
+    const size = Math.max(0, ...(attr("sizes").match(/\d+/g) || []).map(Number));
+    const svg = /svg/i.test(attr("type")) || /\.svg(?:$|[?#])/i.test(url);
+    // Prefer a crisp, small icon: 32–192px or SVG, then the iOS icon, then any icon
+    const score = svg ? 3 : size >= 32 && size <= 192 ? 4 : /apple-touch-icon/i.test(rel) ? 2 : size > 192 ? 1.5 : 1;
+    out.push({ url, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  try { out.push({ url: new URL("/favicon.ico", root).href, score: 0 }); } catch {}
+  return [...new Set(out.map((c) => c.url))].filter((u) => /^https:\/\//i.test(u) || /^data:image\//i.test(u));
+}
+async function iconLoads(url) {
+  if (/^data:image\//i.test(url)) return url.length <= 8000;   // small icons written into the page itself
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(url, { redirect: "follow", signal: ctrl.signal, headers: { "User-Agent": UA, "Accept": "image/*,*/*;q=0.5" } });
+    const type = res.headers.get("content-type") || "";
+    const len = Number(res.headers.get("content-length") || 0);
+    try { await res.body?.cancel(); } catch {}
+    return res.ok && (/^image\//i.test(type) || (/octet-stream/i.test(type) && /\.ico(?:$|[?#])/i.test(url))) && len < 1_000_000;
+  } catch { return false; }
+  finally { clearTimeout(t); }
+}
+const iconCache = new Map();   // website → Promise of its icon address ("" if none; null if we couldn't tell)
+function siteIcon(url) {
+  const host = hostOfUrl(url);
+  if (!iconCache.has(host)) iconCache.set(host, (async () => {
+    const page = await samplePage(url);
+    if (!page) return null;   // couldn't load the page tonight: keep whatever icon we had
+    for (const c of iconCandidates(page.html, page.finalUrl).slice(0, 4)) if (await iconLoads(c)) return c;
+    return "";
+  })());
+  return iconCache.get(host);
+}
+const iconTotals = { updated: 0, cleared: 0 };
+
 async function safetyCheck(data, url, result, prev) {
   const host = hostOfUrl(url);
   const domain = registered(host);
@@ -398,7 +448,16 @@ async function worker() {
     const weak = shown === "broken" && (result.code === 403 || result.code >= 500);
     const cancelConfirm = !!data.confirmedWorking && ((shown === "broken" && !weak) || shown === "moved");
     const update = cancelConfirm ? { link, confirmedWorking: FieldValue.delete() } : { link };
-    if (changed || cancelConfirm || Date.now() - lastChecked > 7 * 24 * 3600 * 1000) { await d.ref.update(update); saved++; }
+    // The site's icon: saved only when it changes
+    let iconChanged = false;
+    if (shown !== "broken") {
+      const icon = await siteIcon(url);
+      if (icon !== null && icon !== (data.icon || "")) {
+        update.icon = icon; iconChanged = true;
+        if (icon) iconTotals.updated++; else iconTotals.cleared++;
+      }
+    }
+    if (changed || cancelConfirm || iconChanged || Date.now() - lastChecked > 7 * 24 * 3600 * 1000) { await d.ref.update(update); saved++; }
     totals[shown]++;
   }
 }
@@ -407,5 +466,6 @@ await Promise.all(Array.from({ length: PARALLEL }, worker));
 console.log(`Saved ${saved} changes.`);
 console.log(`Done. Working: ${totals.ok}, moved: ${totals.moved}, broken: ${totals.broken}, couldn't check: ${totals.unknown}, skipped: ${totals.skipped}`);
 console.log(`May be unsafe: harmful-site list ${safetyTotals.malware}, family-safe list ${safetyTotals.adult}, new owner ${safetyTotals.newOwner}, sends elsewhere ${safetyTotals.strangeRedirect}, parked or for sale ${safetyTotals.parked}. Registry lookups: ${rdapCalls}.`);
+console.log(`Site icons: ${iconTotals.updated} updated, ${iconTotals.cleared} cleared, from ${iconCache.size} websites.`);
 console.log(`Looks very different: ${safetyTotals.changed}. Says "not found" (counted as broken): ${safetyTotals.notFound}.`);
 process.exit(0);
