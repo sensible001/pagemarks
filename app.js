@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=156";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=156";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=157";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=157";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -680,14 +680,20 @@ async function startQuickPagemarks() {
 
 // ---------- Site icons ----------
 // The nightly checker reads the icon each site itself declares and saves its address on the
-// Pagemark (b.icon), so icons stay current. Without one, Google's icon service fills in; if that
-// fails too, the site's first letter. No referrer is sent, so a site can't see which page you're on.
+// Pagemark (b.icon), so icons stay current. When the checker couldn't reach a site (some sites
+// turn away its servers) and saved no icon, your browser tries the site's usual /favicon.ico first.
+// Then Google's icon service fills in; if that fails too, the site's first letter.
+// No referrer is sent, so a site can't see which page you're on. Nothing is saved.
 const GOOGLE_ICON = (host) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
 function favImg(b, host, box) {
   const own = typeof b.icon === "string" && /^(https:\/\/|data:image\/)/i.test(b.icon) ? b.icon : "";
-  const img = el("img", { alt: "", loading: "lazy", referrerpolicy: "no-referrer", src: own || GOOGLE_ICON(host) });
+  const site = parseUrl(b.url || "");
+  const usual = !own && b.link?.status === "unknown" && site?.protocol === "https:" ? site.origin + "/favicon.ico" : "";
+  const tries = [own || usual, GOOGLE_ICON(host)].filter(Boolean);
+  let i = 0;
+  const img = el("img", { alt: "", loading: "lazy", referrerpolicy: "no-referrer", src: tries[0] });
   img.addEventListener("error", () => {
-    if (own && img.src !== GOOGLE_ICON(host)) { img.src = GOOGLE_ICON(host); return; }
+    if (++i < tries.length) { img.src = tries[i]; return; }
     box.textContent = host[0].toUpperCase();
   });
   return img;
@@ -3346,7 +3352,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "156";
+const APP_VERSION = "157";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
