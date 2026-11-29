@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=158";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=158";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=160";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=160";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -197,7 +197,7 @@ function setEditing(on) {
   const b = $("#btn-editmode");
   b.textContent = on ? "✓ Done" : "Organize";
   b.classList.toggle("primary", on);
-  if (!on && ["ok", "broken", "moved", "unknown", "unsafe", "changed"].includes(view.type)) view = { type: "all", value: null };
+  if (!on && ["ok", "broken", "moved", "unknown", "unsafe", "changed", "http"].includes(view.type)) view = { type: "all", value: null };
   render();
 }
 
@@ -691,7 +691,8 @@ function favImg(b, host, box) {
   const site = parseUrl(b.url || "");
   // Not for sites the checker read without finding an icon (it already tried /favicon.ico there)
   const reached = b.link?.status === "ok" || b.link?.status === "moved";
-  const usual = !own && !reached && site?.protocol === "https:" ? site.origin + "/favicon.ico" : "";
+  // Always over https, even for an older http:// Pagemark (most sites answer both; if not, Google fills in)
+  const usual = !own && (!reached || site?.protocol === "http:") && site ? "https://" + site.host + "/favicon.ico" : "";
   const tries = [own || usual, GOOGLE_ICON(host)].filter(Boolean);
   let i = 0;
   const img = el("img", { alt: "", loading: "lazy", referrerpolicy: "no-referrer", src: tries[0] });
@@ -717,6 +718,18 @@ const plainTitle = (t) => (t || "").replace(ORDER_RE, "");
 let unsafeHrefs = new Map();   // links that ask before opening (see the click handler below)
 let pmHrefs = new Map();       // every Pagemark's link, for the live check when you open one
 const LINK_LABEL = { ok: "Working", moved: "Moved", broken: "Broken", unknown: "Couldn't check", unsafe: "May be unsafe" };
+// Not secure (http): an address that starts with http:// instead of https://.
+// The nightly checker tries the https version and notes link.https: "yes", "no" or "" (couldn't tell).
+const isHttp = (b) => parseUrl(b.url || "")?.protocol === "http:";
+const httpsOf = (url) => (url || "").trim().replace(/^http:/i, "https:");
+const NOT_SECURE = "Not secure (http)";
+// A small open padlock, drawn in the text color so it works in Light and Dark
+function httpMark(extra = "") {
+  const svg = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="10" height="7" rx="1.5"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 4.9-.7"/></svg>`;
+  const m = el("span", { class: "http-mark " + extra, title: NOT_SECURE, role: "img", "aria-label": NOT_SECURE });
+  m.innerHTML = svg;
+  return m;
+}
 const selected = new Set();
 let expanded = new Set();
 try { expanded = new Set(JSON.parse(localStorage.getItem("pm-expanded") || "[]")); } catch { /* ignore */ }
@@ -770,6 +783,7 @@ function filtered() {
   }
   else if (view.type === "tag") list = list.filter((b) => (b.tags || []).includes(view.value));
   else if (view.type === "changed") list = list.filter(driftActive);
+  else if (view.type === "http") list = list.filter(isHttp);
   else if (["ok", "broken", "moved", "unknown", "unsafe"].includes(view.type)) list = list.filter((b) => linkStatus(b) === view.type);
 
   const terms = $("#search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -803,6 +817,7 @@ function viewTitle() {
   if (view.type === "broken") return "Broken links";
   if (view.type === "moved") return "Moved pages";
   if (view.type === "unknown") return "Couldn't check";
+  if (view.type === "http") return NOT_SECURE;
   return quietOn() ? "All links" : "All Pagemarks";
 }
 
@@ -904,6 +919,8 @@ function render() {
   pmHrefs = new Map(pagemarks.map((b) => [parseUrl(b.url)?.href || b.url, b]));
   $("#count-changed").textContent = count(driftActive);
   $("#li-changed").hidden = $("#count-changed").textContent === "0" && view.type !== "changed";
+  $("#count-http").textContent = count(isHttp);
+  $("#li-http").hidden = $("#count-http").textContent === "0" && view.type !== "http";
   const checked = count((b) => linkStatus(b) !== "pending");
   $("#health-note").textContent = checked ? "" : "Links are checked every day.";
 
@@ -1052,6 +1069,7 @@ function renderItem(b) {
   if (s === "unsafe") titleText.append(el("span", { class: "pill pill-unsafe", text: "May be unsafe" }));
   if (driftActive(b)) titleText.append(el("span", { class: "pill pill-moved", text: "Looks different" }));
   if (s === "moved") titleText.append(el("span", { class: "pill pill-moved", text: "Moved" }));
+  if (isHttp(b)) titleText.append(httpMark("edit-only"));
   if (b.readLater) titleText.append(el("span", { class: "later-badge", text: "Read later" }));
   const titleLine = el("div", { class: "title-line" }, linkBadge(b), titleText);
 
@@ -1109,6 +1127,17 @@ function renderItem(b) {
     body.append(el("div", { class: "fix-row confirmed-note" },
       el("span", { text: `You confirmed this page works on ${fmtDate(confirmedOn(b))}. The checker still watches it, and Pagemarks will ask again in ${until.toLocaleDateString(undefined, { month: "long", year: "numeric" })}.` }), " ",
       el("button", { class: "btn small", text: "Undo", onclick: () => setConfirmed(b, false) })));
+  }
+  if (isHttp(b)) {
+    const fix = el("div", { class: "fix-row" });
+    const https = b.link && b.link.https;
+    if (https === "no") fix.append(el("span", { text: "This address isn't secure (http), and the website doesn't offer a secure version." }));
+    else {
+      fix.append(el("span", { text: https === "yes" ? "This address isn't secure (http). Its secure version works:" : "This address isn't secure (http). If its secure version opens for you:" }), " ");
+      if (https !== "yes") fix.append(el("a", { href: httpsOf(b.url), target: "_blank", rel: "noopener noreferrer", text: "Open the secure version" }), " ");
+      fix.append(el("button", { class: "btn small", text: "Use https", onclick: () => useHttps(b) }));
+    }
+    body.append(fix);
   }
   if (s === "moved" && b.link.finalUrl) {
     if (suspiciousMove(b.url, b.link.finalUrl)) body.append(el("div", { class: "fix-row warn-text", text: "Goes to a home or sign-in page, so the original may be gone." }));
@@ -1187,6 +1216,15 @@ async function setRiskOk(b) {
 async function setConfirmed(b, on) {
   await updateDoc(doc(pmCol(), b.id), { confirmedWorking: on ? serverTimestamp() : null, markedBroken: false, updatedAt: serverTimestamp() });
   toast(on ? "Thanks. It's now listed under Working, and the checker keeps watching it." : "Back to Couldn't check.");
+}
+
+// Switch a Pagemark from http:// to https:// (same page, so its link status stays)
+async function useHttps(b) {
+  const u = parseUrl(httpsOf(b.url));
+  if (!u) return;
+  try {
+    await updateDoc(doc(pmCol(), b.id), { url: u.href, normUrl: normalizeUrl(u.href), ...(b.link ? { link: { ...b.link, https: null } } : {}), updatedAt: serverTimestamp() });
+  } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
 }
 
 async function updateLink(b) {
@@ -2301,6 +2339,7 @@ function openEdit(b = null) {
   $("#f-pin").checked = b ? !!b.pinned : false;
   $("#btn-delete").hidden = !b;
   $("#dup-warning").hidden = true;
+  checkHttps(false);
   dlgEdit.showModal();
   if (!b) $("#f-url").focus();   // Adding: start in Web address; the title above fills in once it's pasted
 }
@@ -2319,6 +2358,7 @@ function openQuick() {
   checkDuplicate();
   refreshEditSuggest();
   if (!QUICK.title) doLookup(false);
+  checkHttps(true);
   // Start at the top so the heading and address are the first thing you see; Enter still saves.
   $("#btn-save").focus({ preventScroll: true });
   dlgEdit.scrollTop = 0;
@@ -2379,9 +2419,43 @@ async function doLookup(force = false) {
   lookupBusy = false;
 }
 
-$("#f-url").addEventListener("input", checkDuplicate);
-$("#f-url").addEventListener("change", () => { checkDuplicate(); doLookup(false); });
-$("#f-url").addEventListener("paste", () => setTimeout(() => { checkDuplicate(); doLookup(false); }, 0));
+// Not secure (http): a quiet line under the address. For a new Pagemark, Pagemarks first asks the
+// page-lookup service whether the secure (https) version works, and if so uses it (with Undo).
+let httpsKept = "";   // an http address you chose to keep with Undo
+async function httpsWorks(httpsUrl) {
+  const want = parseUrl(httpsUrl);
+  if (!want) return false;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const r = await fetch("https://api.microlink.io/?url=" + encodeURIComponent(want.href), { signal: ctrl.signal });
+    const j = await r.json();
+    const got = j.status === "success" && j.data ? parseUrl(j.data.url || "") : null;
+    const bare = (h) => h.toLowerCase().replace(/^www\./, "");
+    return !!got && got.protocol === "https:" && bare(got.hostname) === bare(want.hostname);
+  } catch { return false; }
+  finally { clearTimeout(timer); }
+}
+async function checkHttps(auto) {
+  const note = $("#https-note");
+  const raw = $("#f-url").value.trim();
+  const u = parseUrl(raw);
+  if (!u || u.protocol !== "http:") { note.hidden = true; return; }
+  const useIt = () => { $("#f-url").value = httpsOf(raw); note.hidden = true; checkDuplicate(); };
+  note.replaceChildren(httpMark(), el("span", { text: "This address isn't secure (http)." }), el("button", { type: "button", text: "Use https", onclick: useIt }));
+  note.hidden = false;
+  if (!auto || editingId || httpsKept === raw) return;
+  if (await httpsWorks(httpsOf(raw)) && $("#f-url").value.trim() === raw) {
+    $("#f-url").value = httpsOf(raw);
+    note.replaceChildren(el("span", { text: "Using the secure address (https)." }),
+      el("button", { type: "button", text: "Undo", onclick: () => { httpsKept = raw; $("#f-url").value = raw; checkDuplicate(); checkHttps(false); } }));
+    checkDuplicate();
+  }
+}
+
+$("#f-url").addEventListener("input", () => { checkDuplicate(); if (!/^http:/i.test($("#f-url").value.trim())) $("#https-note").hidden = true; });
+$("#f-url").addEventListener("change", () => { checkDuplicate(); doLookup(false); checkHttps(true); });
+$("#f-url").addEventListener("paste", () => setTimeout(() => { checkDuplicate(); doLookup(false); checkHttps(true); }, 0));
 $("#btn-lookup").addEventListener("click", () => doLookup(true));
 
 // Fair use: each person can keep up to 10,000 Pagemarks (far more than everyday use). The daily
@@ -3355,7 +3429,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "158";
+const APP_VERSION = "160";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

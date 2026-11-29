@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How Pagemarks works · Pagemarks</title>
-  <link rel="icon" href="/favicon.ico?v=158" sizes="any">
-  <link rel="icon" href="/favicon.svg?v=158" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=158">
+  <link rel="icon" href="/favicon.ico?v=160" sizes="any">
+  <link rel="icon" href="/favicon.svg?v=160" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=160">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,6 +41,7 @@
     .btnlike.green { background: #2f6f57; border-color: #2f6f57; color: #fff; }
     ul.marks { list-style: none; }
     ul.marks li { position: relative; }
+    ul.marks .lockmark { position: absolute; left: -1.55em; top: 0.4em; color: #8a8478; line-height: 0; }
     .dot { position: absolute; left: -1.45em; top: 0.62em; width: 11px; height: 11px; border-radius: 50%; }
     .ok { background: #3c8d5a; } .broken { background: #c0392b; } .moved { background: #a87a12; } .unknown { background: #8a8478; }
     .confirmed { background: transparent; border: 2px solid #3c8d5a; }
@@ -56,13 +57,13 @@
       h2 { break-after: avoid; }
       li, .tip { break-inside: avoid; }
     }
-    ul.marks .dot.dot-pending { background: transparent; border: 2px dashed #8a8478; }
+    ul.marks .dot.pending { background: transparent; border: 2px dashed #8a8478; }
     .tribute { color: var(--muted); font-style: italic; }
   </style>
 </head>
 <body>
   <main class="page">
-    <a class="brand" href="/"><img src="/icon.svg?v=158" alt="" width="28" height="28">Pagemarks</a>
+    <a class="brand" href="/"><img src="/icon.svg?v=160" alt="" width="28" height="28">Pagemarks</a>
     <h1>How Pagemarks works</h1>
     <p class="updated">The details behind the link checks, safety checks, Home, the Librarian and more. New to Pagemarks? Start with <a href="/guide/">Getting started</a>.</p>
     <h2>Link health colors</h2>
@@ -74,6 +75,7 @@
             <li><span class="dot unsafe"></span><strong>May be unsafe:</strong> the website may not be the one you saved anymore. It has a new owner, is on a list of harmful sites, looks parked or for sale, or sends visitors somewhere unrelated. Pagemarks asks before opening it.</li>
             <li><span class="dot confirmed"></span><strong>Working, confirmed by you:</strong> the checker can't reach the site, but you said it works. The checker keeps watching it, and it turns red or orange if the site disappears, says “not found” or moves. After 6 months Pagemarks asks you again.</li>
             <li><span class="dot pending"></span><strong>Not checked yet:</strong> new, or its address was just changed.</li>
+            <li><span class="lockmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="10" height="7" rx="1.5"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 4.9-.7"/></svg></span><strong>Not secure (http):</strong> an open padlock, shown in Organize. The address starts with <em>http://</em>, so the connection to that website isn't encrypted. Each night the checker tries the secure (<em>https://</em>) version. When it works, <em>Use https</em> switches it in one click. When the checker can't tell, open the secure version yourself first. When you save a new page from an <em>http://</em> address, Pagemarks uses the secure version if it works, and <em>Undo</em> puts it back.</li>
           </ul>
 
     <h2>The daily link check</h2>

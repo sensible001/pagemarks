@@ -330,6 +330,7 @@ function siteIcon(url) {
 }
 const iconTotals = { updated: 0, cleared: 0 };
 const backupTotals = { tried: 0, found: 0, missed: {} };   // /favicon.ico tried for sites whose page couldn't be read
+const httpTotals = { total: 0, yes: 0 };   // Pagemarks saved with a not-secure http:// address
 
 async function safetyCheck(data, url, result, prev) {
   const host = hostOfUrl(url);
@@ -457,11 +458,19 @@ async function worker() {
       browser: prev.browser || null
     };
     if ((shown === "broken" || safety.risk) && !link.archiveUrl) link.archiveUrl = await waybackCopy(url);
+    // Not secure (http): does the secure (https) version of the same page work?
+    // "yes" or "no" when it's clear; "" when the site turned the checker away, so the app asks you instead.
+    if (/^http:\/\//i.test(url)) {
+      const r = await check(url.replace(/^http:/i, "https:"));
+      link.https = r.status === "ok" ? "yes" : r.status === "broken" && r.code !== 403 ? "no" : "";
+      httpTotals.total++;
+      if (link.https === "yes") httpTotals.yes++;
+    }
 
     // Save only when something changed (or once a week to refresh "last checked"), to keep database use low
     const lastChecked = prev.checkedAt && prev.checkedAt.toMillis ? prev.checkedAt.toMillis() : 0;
     const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-    const changed = ["status", "code", "finalUrl", "reason", "fails", "archiveUrl"].some((k) => (prev[k] ?? "") !== (link[k] ?? ""))
+    const changed = ["status", "code", "finalUrl", "reason", "fails", "archiveUrl", "https"].some((k) => (prev[k] ?? "") !== (link[k] ?? ""))
       || !same(prev.risk, link.risk) || !same(prev.reg, link.reg) || !same(prev.scan, link.scan) || !same(prev.drift, link.drift);
     // "It works" (confirmed by a person) only stands while the checker can't tell.
     // Clear evidence that the page is gone or has moved cancels it.
@@ -492,5 +501,6 @@ console.log(`Site icons: ${iconTotals.updated} updated, ${iconTotals.cleared} cl
 // Counts only (no site names): why a backup /favicon.ico couldn't be used
 const missed = Object.entries(backupTotals.missed).map(([r, n]) => `${n} ${r}`).join(", ");
 console.log(`Backup site icons: ${backupTotals.found} of ${backupTotals.tried} found${missed ? "; not used: " + missed : ""}.`);
+console.log(`Not secure (http): ${httpTotals.total}; the secure version works for ${httpTotals.yes}.`);
 console.log(`Looks very different: ${safetyTotals.changed}. Says "not found" (counted as broken): ${safetyTotals.notFound}.`);
 process.exit(0);

@@ -1398,3 +1398,13 @@ html.mw760 .admin-grid { grid-template-columns: 1fr; }
 #dlg-settings .hol-row label.check { align-items: baseline; }
 #dlg-settings .hol-row label.check input { align-self: center; }
 #dlg-settings .hol-row .how-link { font-size: var(--set-text, 0.92rem); line-height: 1.6; padding: 0; }
+
+/* Not secure (http): a small open padlock, beside the title in Organize and in Link health */
+.http-mark { display: inline-flex; align-items: center; color: var(--muted); margin-left: 0.4rem; vertical-align: -0.1em; }
+.http-mark svg { display: block; }
+.health-list .http-mark { margin: 0 calc(0.65rem + 4px) 0 4px; vertical-align: 0; }
+.https-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: -0.4rem 0 0.95rem; font-size: 0.9rem; color: var(--muted); }
+.https-note[hidden] { display: none; }
+.https-note .http-mark { margin-left: 0; }
+.https-note button { font: inherit; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; }
+body.quick #dlg-edit .https-note { margin: -0.3rem 0 0.6rem; }

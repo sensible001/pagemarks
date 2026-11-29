@@ -87,7 +87,9 @@ export const doc = (base, ...rest) => {
   const path = base && base.kind === "col" && rest.length === 0 ? base.path + "/" + newId() : join([base, ...rest]);
   return { kind: "doc", path, get id() { return this.path.split("/").pop(); } };
 };
-export const query = (c) => c;
+// query(collection, where(...), limit(...)): only "==" filters are needed (the save window's one-page lookup)
+export const where = (field, op, value) => ({ __where: [field, op, value] });
+export const query = (c, ...parts) => ({ ...c, filters: [...(c.filters || []), ...parts.filter((x) => x && x.__where).map((x) => x.__where)] });
 export const limit = () => null;
 export const serverTimestamp = () => new Ts(Date.now());
 export const increment = (n) => ({ __inc: n });
@@ -105,6 +107,7 @@ function snap(ref) {
   }
   const depth = path.split("/").length + 1;
   const docs = Object.keys(store).filter((k) => k.startsWith(path + "/") && k.split("/").length === depth)
+    .filter((k) => (ref.filters || []).every(([f, op, v]) => op === "==" && store[k][f] === v))
     .map((k) => ({ id: k.split("/").pop(), data: () => copy(store[k]), ref: { kind: "doc", path: k } }));
   return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f) };
 }
