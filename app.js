@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=155";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=155";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=156";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=156";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -2280,10 +2280,6 @@ const dlgEdit = $("#dlg-edit");
 function openEdit(b = null) {
   editingId = b ? b.id : null;
   $("#edit-heading").textContent = b ? "Edit Pagemark" : "Add Pagemark";
-  // Title first when saving or editing; the address first when adding one yourself (paste it, then Look up)
-  const urlField = $("#f-url").closest("label"), titleField = $("#f-title").closest("label");
-  if (!b && !document.body.classList.contains("quick")) titleField.before(urlField); else urlField.before(titleField);
-  urlField.after($("#dup-warning"));
   $("#f-url").value = b ? b.url : "";
   $("#f-title").value = b ? b.title || "" : "";
   $("#f-desc").value = b ? b.description || "" : "";
@@ -2297,7 +2293,7 @@ function openEdit(b = null) {
   $("#btn-delete").hidden = !b;
   $("#dup-warning").hidden = true;
   dlgEdit.showModal();
-  if (!b) $("#f-url").focus();
+  if (!b) $("#f-url").focus();   // Adding: start in Web address; the title above fills in once it's pasted
 }
 
 $("#btn-add").addEventListener("click", () => openEdit());
@@ -3350,7 +3346,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "155";
+const APP_VERSION = "156";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

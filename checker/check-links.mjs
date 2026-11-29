@@ -284,7 +284,10 @@ function iconCandidates(html, base) {
   try { out.push({ url: new URL("/favicon.ico", root).href, score: 0 }); } catch {}
   return [...new Set(out.map((c) => c.url))].filter((u) => /^https:\/\//i.test(u) || /^data:image\//i.test(u));
 }
-async function iconLoads(url) {
+// Is it really a picture? Trust the server's label, or else the file's first bytes
+// (some servers label .ico files as text or leave the label off).
+const ICON_MAGIC = [[0,0,1,0], [0x89,0x50,0x4e,0x47], [0x47,0x49,0x46], [0xff,0xd8,0xff], [0x52,0x49,0x46,0x46]];   // ICO, PNG, GIF, JPEG, WebP
+async function iconLoads(url, why) {
   if (/^data:image\//i.test(url)) return url.length <= 8000;   // small icons written into the page itself
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 10000);
@@ -292,9 +295,15 @@ async function iconLoads(url) {
     const res = await fetch(url, { redirect: "follow", signal: ctrl.signal, headers: { "User-Agent": UA, "Accept": "image/*,*/*;q=0.5" } });
     const type = res.headers.get("content-type") || "";
     const len = Number(res.headers.get("content-length") || 0);
-    try { await res.body?.cancel(); } catch {}
-    return res.ok && (/^image\//i.test(type) || (/octet-stream/i.test(type) && /\.ico(?:$|[?#])/i.test(url))) && len < 1_000_000;
-  } catch { return false; }
+    if (!res.ok || len >= 1_000_000) { try { await res.body?.cancel(); } catch {} if (why) why.reason = res.ok ? "too big" : "HTTP " + res.status; return false; }
+    if (/^image\//i.test(type)) { try { await res.body?.cancel(); } catch {} return true; }
+    // Not labeled as a picture: look at the first few bytes
+    let head = new Uint8Array(0);
+    try { const reader = res.body.getReader(); const { value } = await reader.read(); head = value || head; try { await reader.cancel(); } catch {} } catch {}
+    const ok = ICON_MAGIC.some((m) => m.every((b, i) => head[i] === b));
+    if (!ok && why) why.reason = "not a picture (" + (type.split(";")[0] || "no type") + ")";
+    return ok;
+  } catch (e) { if (why) why.reason = e?.name === "AbortError" ? "timed out" : "no response"; return false; }
   finally { clearTimeout(t); }
 }
 const iconCache = new Map();   // website → Promise of { icon, backup }; icon is "" if none, null if we couldn't tell
@@ -307,7 +316,10 @@ function siteIcon(url) {
       // The site's /favicon.ico may still be public, so try that as a backup.
       try {
         const ico = new URL("/favicon.ico", url).href;
-        if (await iconLoads(ico)) return { icon: ico, backup: true };
+        const why = {};
+        backupTotals.tried++;
+        if (await iconLoads(ico, why)) { backupTotals.found++; return { icon: ico, backup: true }; }
+        backupTotals.missed[why.reason || "unknown"] = (backupTotals.missed[why.reason || "unknown"] || 0) + 1;
       } catch {}
       return { icon: null, backup: false };   // keep whatever icon we had
     }
@@ -317,6 +329,7 @@ function siteIcon(url) {
   return iconCache.get(host);
 }
 const iconTotals = { updated: 0, cleared: 0 };
+const backupTotals = { tried: 0, found: 0, missed: {} };   // /favicon.ico tried for sites whose page couldn't be read
 
 async function safetyCheck(data, url, result, prev) {
   const host = hostOfUrl(url);
@@ -476,5 +489,8 @@ console.log(`Saved ${saved} changes.`);
 console.log(`Done. Working: ${totals.ok}, moved: ${totals.moved}, broken: ${totals.broken}, couldn't check: ${totals.unknown}, skipped: ${totals.skipped}`);
 console.log(`May be unsafe: harmful-site list ${safetyTotals.malware}, family-safe list ${safetyTotals.adult}, new owner ${safetyTotals.newOwner}, sends elsewhere ${safetyTotals.strangeRedirect}, parked or for sale ${safetyTotals.parked}. Registry lookups: ${rdapCalls}.`);
 console.log(`Site icons: ${iconTotals.updated} updated, ${iconTotals.cleared} cleared, from ${iconCache.size} websites.`);
+// Counts only (no site names): why a backup /favicon.ico couldn't be used
+const missed = Object.entries(backupTotals.missed).map(([r, n]) => `${n} ${r}`).join(", ");
+console.log(`Backup site icons: ${backupTotals.found} of ${backupTotals.tried} found${missed ? "; not used: " + missed : ""}.`);
 console.log(`Looks very different: ${safetyTotals.changed}. Says "not found" (counted as broken): ${safetyTotals.notFound}.`);
 process.exit(0);
