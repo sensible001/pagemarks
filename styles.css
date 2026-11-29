@@ -1391,3 +1391,8 @@ body.admin-open .layout { display: none; }
 .admin-card .mini-head { font-size: 0.95rem; margin: 0.8rem 0 0.2rem; }
 @media (max-width: 760px) { .admin-grid { grid-template-columns: 1fr; } .admin-page { padding: 1.4rem 1rem 3rem; } }
 html.mw760 .admin-grid { grid-template-columns: 1fr; }
+/* v153: "Choose faiths" sits on the same text baseline as Civic · Everyday · Faiths */
+#dlg-settings .hol-row { align-items: baseline; }
+#dlg-settings .hol-row label.check { align-items: baseline; }
+#dlg-settings .hol-row label.check input { align-self: center; }
+#dlg-settings .hol-row .how-link { font-size: var(--set-text, 0.92rem); line-height: 1.6; padding: 0; }
