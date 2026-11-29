@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=150";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=150";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=152";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=152";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -93,6 +93,7 @@ function setQuiet(on) {
     // Quiet mode is Home on its own: close Settings and any open dialog, leave Organize
     document.querySelectorAll("dialog[open]").forEach((d) => { try { d.close(); } catch { /* ignore */ } });
     if (typeof editing !== "undefined" && editing && user) setEditing(false);
+    if (typeof closeAdmin === "function") closeAdmin();
     if (typeof clearSearch === "function") clearSearch();
     window.scrollTo(0, 0);
   }
@@ -1190,6 +1191,7 @@ async function updateLink(b) {
 }
 
 function setView(v) {
+  closeAdmin();
   view = v;
   clearSearch();   // search covers everything, so going somewhere ends it
   selected.clear();
@@ -1210,12 +1212,13 @@ document.querySelectorAll(".nav-item[data-view]").forEach((btn) => {
   });
 });
 $("#brand-home").addEventListener("click", (e) => {
+  closeAdmin();
   e.preventDefault();
   clearSearch();
   setView({ type: pagemarks.some((b) => b.starred) ? "home" : "all", value: null });
 });
 syncSearchClear();   // in case the browser restored a search after a reload
-$("#search").addEventListener("input", () => { syncSearchClear(); selected.clear(); render(); });
+$("#search").addEventListener("input", () => { closeAdmin(); syncSearchClear(); selected.clear(); render(); });
 $("#search").addEventListener("keydown", (e) => {
   if (e.key === "Escape" && $("#search").value) {
     e.preventDefault();
@@ -1587,7 +1590,7 @@ function homePinButton(g) {
 const EXTENSION_URL = "https://chromewebstore.google.com/detail/pagemarks/nbkhamahlmmlpgddhcjmmmnjnmagkbof";
 // Firefox: the signed add-on is kept on this site (www.pagemarks.com/firefox/), not listed on Mozilla's site.
 // Firefox checks firefox/updates.json for new versions on its own.
-const FIREFOX_URL = "https://www.pagemarks.com/firefox/pagemarks-1.8.xpi";
+const FIREFOX_URL = "https://www.pagemarks.com/firefox/pagemarks-1.9.xpi";
 const extInstalled = () => document.documentElement.hasAttribute("data-pagemarks-extension");
 const isFirefox = () => /Firefox\//.test(navigator.userAgent) && !/Mobile|Android|FxiOS/.test(navigator.userAgent);
 // Desktop Chrome, Edge, Brave, Opera and Vivaldi install from the Chrome Web Store; desktop Firefox from this site
@@ -2449,6 +2452,31 @@ $("#btn-delete").addEventListener("click", async () => {
 const dlgSettings = $("#dlg-settings");
 $("#btn-settings").addEventListener("click", () => { $("#import-status").textContent = ""; renderExtSettings(); renderAllowedSites(); dlgSettings.showModal(); });
 $("#btn-close-settings").addEventListener("click", () => dlgSettings.close());
+
+// ---------- Admin: the owner's page (invite list, allowed sites, backups, shortcuts, notes) ----------
+function openAdmin() {
+  if (!isAdmin) return;
+  dlgSettings.close();
+  document.body.classList.add("admin-open");
+  $("#admin-page").hidden = false;
+  renderHolidayList();
+  window.scrollTo(0, 0);
+  $("#admin-page h1").focus?.();
+}
+function closeAdmin() {
+  if (!document.body.classList.contains("admin-open")) return;
+  document.body.classList.remove("admin-open");
+  $("#admin-page").hidden = true;
+}
+$("#btn-admin").addEventListener("click", openAdmin);
+$("#btn-admin-back").addEventListener("click", closeAdmin);
+// Settings → Holidays: the four faiths sit behind "Choose faiths"
+$("#btn-faiths").addEventListener("click", () => {
+  const row = $("#faith-row");
+  row.hidden = !row.hidden;
+  $("#btn-faiths").setAttribute("aria-expanded", String(!row.hidden));
+  $("#btn-faiths").textContent = row.hidden ? "Choose faiths ▸" : "Choose faiths ▾";
+});
 
 // Import (Chrome / Edge / Firefox favorites HTML export)
 const GENERIC_ROOTS = new Set([
@@ -3318,7 +3346,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "150";
+const APP_VERSION = "152";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

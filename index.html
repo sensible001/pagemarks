@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=150" sizes="any">
-  <link rel="icon" href="favicon.svg?v=150" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=150">
+  <link rel="icon" href="favicon.ico?v=152" sizes="any">
+  <link rel="icon" href="favicon.svg?v=152" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=152">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=150">
+  <link rel="manifest" href="manifest.webmanifest?v=152">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=150">
+  <link rel="stylesheet" href="styles.css?v=152">
   <script>
     // Apply your Display choices (text size, Light/Dark) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -48,7 +48,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=150", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=152", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -68,7 +68,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=150" alt="" class="welcome-icon">
+      <img src="icon.svg?v=152" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -116,7 +116,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=150" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=152" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -194,7 +194,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=150" alt="" width="36" height="36">
+          <img src="icon.svg?v=152" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -203,7 +203,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=150" alt="" width="36" height="36">
+          <img src="icon.svg?v=152" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -212,7 +212,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=150" alt="" width="36" height="36">
+          <img src="favicon.svg?v=152" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -261,12 +261,123 @@
         </div>
       </main>
     </div>
+
+    <!-- Admin: the owner's page. Reached from Settings → Admin; only the owner sees it. -->
+    <div id="admin-page" class="admin-page" hidden>
+      <div class="admin-top">
+        <h1>Admin <span class="owner-badge">Only you see this</span></h1>
+        <button type="button" class="link-btn admin-back" id="btn-admin-back">← Back to Pagemarks</button>
+      </div>
+      <div class="admin-grid">
+        <section class="admin-card" id="invite-section" hidden>
+          <h2>Invite list</h2>
+          <p class="muted">People sign in with this exact Google email.</p>
+          <form id="form-invite" class="row">
+            <input type="email" id="invite-email" placeholder="name@gmail.com" required>
+            <button type="submit" class="btn primary">Invite</button>
+          </form>
+          <ul id="invite-list" class="invite-list"></ul>
+        </section>
+
+        <section class="admin-card">
+          <h2>Allowed sites</h2>
+          <p class="muted">The family-safe list sometimes blocks a good site by mistake. Sites here skip only that list; the harmful-site check and the word rules still apply.</p>
+          <h4 class="mini-head">Review requests</h4>
+        <ul id="review-requests" class="allowed-list"></ul>
+        <h4 class="mini-head">Allowed</h4>
+        <ul id="allowed-list" class="allowed-list"></ul>
+        <form id="allowed-add" class="row">
+          <input type="text" id="allowed-input" placeholder="example.com" aria-label="Add an allowed site">
+          <button type="submit" class="btn small">Add</button>
+        </form>
+        </section>
+
+        <section class="admin-card">
+          <h2>Backups</h2>
+          <p class="muted">Every day at about 2 AM Eastern, each person's Pagemarks and folders are copied to a private backup, kept for 14 days.</p>
+          <details class="howto"><summary>How to restore</summary>
+          <ol>
+          <li>On GitHub, open the repository, then <em>Actions → Restore Pagemarks → Run workflow</em>.</li>
+          <li>Enter their sign-in email and the backup date (YYYY-MM-DD). Leave <em>add-missing</em> chosen to bring back deleted Pagemarks only, or choose <em>replace</em> to make the library exactly as it was that day.</li>
+          <li>Leave <em>Just report</em> on <em>yes</em> the first time, and read the result. Then run it again with <em>no</em> to do it.</li>
+        </ol>
+          </details>
+        </section>
+
+        <section class="admin-card">
+          <h2>Your shortcuts</h2>
+          <p><span class="key">Alt</span> + <span class="key">K</span> goes to Pagemarks from any page: to your open Pagemarks tab, or in the tab you're on.</p>
+          <p><span class="key">Alt</span> + <span class="key">Q</span> turns Quiet mode on or off.</p>
+          <p class="muted">Quiet mode is for sharing your screen: it shows only Home, centered like a simple page of links, with no header, sidebar or Pagemarks name, and the browser tab just says “Links”. It stays on in this browser until you turn it off.</p>
+          <label class="check"><input type="checkbox" id="quiet-toggle"> Quiet mode in this browser</label>
+        </section>
+
+        <section class="admin-card">
+          <h2>Folder suggestions file</h2>
+          <p class="muted">Load a suggestions file. Each Unfiled Pagemark gets its suggested folder ready to accept in Tidy up.</p>
+          <label class="btn small file-btn">Choose file<input type="file" id="file-suggest" accept=".json,application/json" aria-label="Choose a folder suggestions file"></label>
+          <p id="suggest-status" class="status"></p>
+        </section>
+
+        <section class="admin-card">
+          <h2>Holidays</h2>
+          <p class="muted">Every holiday Pagemarks knows, with this year's and next year's dates.</p>
+          <details id="holiday-all" class="holiday-all">
+            <summary>Show the list</summary>
+            <ul id="holiday-all-list" class="holiday-all-list"></ul>
+          </details>
+        </section>
+
+        <section class="admin-card admin-wide">
+          <h2>Notes for later</h2>
+          <details class="howto"><summary>Updates</summary>
+            <p>To install a new version: unzip, select all files, drag them onto the GitHub upload page, then <em>Commit changes</em>.</p>
+            <p>To see the Home card that suggests the browser button (normally hidden for you), open <em>www.pagemarks.com/#preview-card</em>.</p>
+            <p>To run the link check now: GitHub → Actions → Check links → Run workflow.</p>
+          </details>
+          <details class="howto"><summary>Testing the content rules</summary>
+            <p>To test the content rules, add one of these. Each should be refused and add 1 to your count in the Invite list.</p>
+            <ul>
+              <li><em>blocked-test.pagemarks.com</em> tests Pagemarks' own list</li>
+              <li><em>malware.testcategory.com</em> tests Cloudflare's malware check</li>
+              <li><em>nudity.testcategory.com</em> tests Cloudflare's adult-content check</li>
+            </ul>
+          </details>
+          <details class="howto">
+          <summary>Homepage (not public yet)</summary>
+          <div class="owner-note">
+            
+            <p>A public homepage is ready but not linked anywhere: <em>www.pagemarks.com/welcome</em></p>
+            <ul>
+              <li>It explains Pagemarks to visitors, with a picture of the sample library, and links to the demo, Our promise and the privacy policy.</li>
+              <li>Search engines are told not to list it for now.</li>
+              <li>To launch it: make it the first page visitors see, and let search engines list it.</li>
+              <li>A draft <strong>pricing page</strong> is linked from it: <em>www.pagemarks.com/pricing</em>. Individual $30 a year; Family up to 5 people, $60 a year; 10,000 Pagemarks per person; no swap limits. Nothing can be bought yet.</li>
+            </ul>
+          </div>
+        </details>
+          <details class="howto">
+          <summary>Demo (not public yet)</summary>
+          <div class="owner-note">
+            
+            <p>A “Try Pagemarks” demo is ready but not linked anywhere. Anyone with this address can open it: <em>www.pagemarks.com/?demo</em></p>
+            <ul>
+              <li>No sign-in. Visitors start with a sample library and can add, organize and tidy up like a member. The same content checks apply.</li>
+              <li>Everything stays in the visitor's own browser tab and is erased when they close it. Visitors never see each other's changes, and nothing is saved to Pagemarks.</li>
+              <li>It costs nothing to run.</li>
+              <li>To release it: add the “Try Pagemarks” link to the sign-in screen and a line about it to the privacy policy.</li>
+            </ul>
+          </div>
+        </details>
+        </section>
+      </div>
+    </div>
   </section>
 
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=150" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=152" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Web address
@@ -444,181 +555,69 @@
       </div>
 
       <div class="account-row">
-        <p class="muted">Signed in as <strong id="me-email"></strong><br>Pagemarks version <span id="app-version"></span></p>
+        <p class="muted">Signed in as <strong id="me-email"></strong></p>
         <button type="button" class="btn small" id="btn-signout">Sign out</button>
       </div>
+      <button type="button" class="admin-link owner-only" id="btn-admin" hidden>Admin › <span class="owner-badge">Only you see this</span></button>
 
-      <p class="guide-link">New here? <a href="/guide/" target="_blank" rel="noopener">Getting started</a>, a 3-minute guide you can also print.</p>
-
-      <section>
-        <h3>How Pagemarks works</h3>
-        <details class="howto">
-          <summary>Link health colors</summary>
-          <ul>
-            <li><span class="dot dot-ok"></span><strong>Working:</strong> the page opened normally.</li>
-            <li><span class="dot dot-moved"></span><strong>Moved:</strong> the address now leads somewhere else. Use <em>Update link</em>, unless it lands on a home or sign-in page (then the page is probably gone).</li>
-            <li><span class="dot dot-broken"></span><strong>Broken:</strong> missing, server error, or refused to everyone. Or you marked it broken yourself.</li>
-            <li><span class="dot dot-unknown"></span><strong>Couldn't check:</strong> the site blocks automated checks or needs a sign-in. Usually fine. Open it, then use <em>It works</em> or <em>Mark as broken</em>.</li>
-            <li><span class="dot dot-unsafe"></span><strong>May be unsafe:</strong> the website may not be the one you saved anymore. It has a new owner, is on a list of harmful sites, looks parked or for sale, or sends visitors somewhere unrelated. Pagemarks asks before opening it.</li>
-            <li><span class="dot dot-ok dot-confirmed"></span><strong>Working, confirmed by you:</strong> the checker can't reach the site, but you said it works. The checker keeps watching it, and it turns red or orange if the site disappears, says “not found” or moves. After 6 months Pagemarks asks you again.</li>
-            <li><span class="dot dot-pending"></span><strong>Not checked yet:</strong> new, or its address was just changed.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>The daily link check</summary>
-          <ul>
-            <li>Runs once every 24 hours, usually between 2:00 and 3:30 AM Eastern Time (ET). To run it now: GitHub → Actions → Check links → Run workflow.</li>
-            <li>A page must fail two checks in a row before it turns red, so a short outage isn't flagged.</li>
-            <li>A plain “403 Forbidden” counts as broken. Bot-protection screens stay gray.</li>
-            <li>Why some pages show <em>Couldn't check</em>: the checker runs on GitHub's computers in a data center, and many sites turn away every visitor from data centers to keep out bots. The site refuses before saying whether the page exists. Your own browser isn't turned away, so you can tell.</li>
-            <li>For those, open the page yourself (in <em>Organize</em>), then click <em>It works</em> or <em>Mark as broken</em>. <em>It works</em> shows a green ring and counts under Working.</li>
-            <li><em>It works</em> doesn't stop the checking. If the checker later sees clear proof that the page is gone (“not found”, or the site no longer exists) or has moved, it cancels your confirmation. Otherwise, after 6 months, Pagemarks asks you again.</li>
-            <li>A page that loads but says “Page not found” counts as <em>Broken</em> too: the weekly check reads each page's title. Sites that turn the checker away can still hide this, which is why Pagemarks asks again after 6 months.</li>
-            <li>Your <em>Mark as broken</em> always wins over the checker. Your <em>It works</em> only fills in where the checker couldn't tell.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>Safety checks</summary>
-          <ul>
-            <li>Old websites sometimes expire and are bought by someone else, who uses the old address to send visitors to ads, scams or harmful sites. Every day the checker also looks for signs of that:</li>
-            <li><strong>A new owner:</strong> public registry records show when a website's address was last registered. If that's after you saved the Pagemark, the website has probably changed hands. Checked about once a week.</li>
-            <li><strong>Harmful-site lists:</strong> the website, and anywhere it now sends you, is checked every day against Cloudflare's lists of harmful and adult sites (the same check used when you save).</li>
-            <li><strong>Parked or for sale:</strong> pages like “This domain is for sale”. Checked about once a week.</li>
-            <li><strong>Sent somewhere unrelated:</strong> a page that now bounces visitors to a different website, especially throwaway-style ones (ending in .site, .top, .xyz and similar).</li>
-            <li>A Pagemark that may be unsafe gets a red diamond and a <em>May be unsafe</em> label, even outside Organize. Clicking it asks before opening. You can <em>Look for an archived copy</em> of the original, <em>Mark as broken</em>, or choose <em>It's fine</em> if you're sure.</li>
-            <li><strong>Looks different:</strong> once a week the checker compares each page's title now with the title you saved. If they have nothing in common (say, “Jes Liao — Paintings” has become “Best Casino Bonuses”), the Pagemark gets a <em>Looks different</em> note in Organize. Websites do get redesigned, so it's a gentle note rather than a warning, and <em>It's fine</em> clears it.</li>
-            <li><strong>A real browser, weekly:</strong> once a week every Pagemark is also opened in an invisible Chrome browser on GitHub's computers, which runs the page's scripts and notes where it really ends up and what it's titled. Some harmful sites only redirect real browsers, so this catches more of them. Those computers are wiped after each run.</li>
-            <li><strong>A live check when you open one:</strong> when you click a Pagemark, your browser first asks Cloudflare whether the website is on its harmful or adult list right now, since it may have been added since the last daily check. It takes a moment; if it's listed, Pagemarks asks before opening.</li>
-            <li>Only website names are looked up. Some harmful sites show the checker a harmless page, so no check is perfect: if a Pagemark ever takes you somewhere strange, close it and use <em>Mark as broken</em>.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>Organizing</summary>
-          <ul>
-            <li><strong>Organize</strong> shows the tools; <strong>Done</strong> (or Esc) returns to the calm view.</li>
-            <li>A folder stays when you move its Pagemarks out, but when you delete Pagemarks, any folder they leave empty is removed too. <em>Delete folder</em> only appears when a folder is empty, and <em>Remove empty folders</em> (in Organize) clears out any that are left.</li>
-            <li>A folder shows its own Pagemarks, with sub-folders as rows on top. Sidebar counts include sub-folders.</li>
-            <li>Move things by dragging onto a folder, or with <em>Move to folder…</em></li>
-            <li><em>Tidy up</em> (in Organize) walks you through your <em>Unfiled</em> Pagemarks one at a time, with any suggested folders first.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>Home, Star and Pin</summary>
-          <ul>
-            <li><strong>☆ Star</strong> a Pagemark (in Organize) to put it on <em>Home</em>. Home shows your starred Pagemarks grouped by folder; click a folder's name to open it.</li>
-            <li>Click the ★ again to take it off Home. It stays in its folder.</li>
-            <li><strong>Pin</strong> (in Organize) keeps a Pagemark at the top of its folder, above the sort order. Pinned ones show a small pin.</li>
-            <li>They're separate: Star is for Home, Pin is for order inside a folder. A Pagemark can be both.</li>
-            <li>Using both: on Home, starred Pagemarks are grouped by folder, and a pinned one goes to the top of its folder's group. The rest follow in A–Z order.</li>
-            <li><strong>Your own order:</strong> Pagemarks lists titles A–Z. To set your own order within a folder, start each title with a number, a period and a closing parenthesis, then a space, like “1.) Weather”. Pagemarks sorts by the number and hides it, so you just see “Weather”. The numbers show in Organize and when you edit a Pagemark.</li>
-            <li><strong>Pin on Home</strong> (in Organize, on a folder's page) moves that folder's group to the top of Home. On Home itself, Organize shows a Pin button on each folder card too. Pinned groups come first, in the order you pinned them; the rest follow A–Z.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>The Librarian</summary>
-          <ul>
-            <li>The Librarian is Pagemarks' AI helper. When you ask, you choose one of two jobs.</li>
-            <li><strong>File my Unfiled Pagemarks</strong> suggests a folder for each <em>Unfiled</em> Pagemark (up to 2,000). The suggestions wait in <em>Review suggestions</em> and <em>Tidy up</em>.</li>
-            <li><strong>Review my whole library</strong> looks over everything. It suggests folders to merge or rename, Pagemarks that seem to be in the wrong folder, and folders for your Unfiled ones. Each suggestion says why, the strongest come first, and there are never more than about 50.</li>
-            <li>The review leaves alone anything you've moved, and any folder you've created, renamed or moved, in the last 30 days.</li>
-            <li>Nothing changes until you accept it. In <em>The Librarian's review</em> (in Organize), accept or skip each suggestion. <em>Undo this review</em> puts everything back as it was, until you click <em>Finish</em>.</li>
-            <li>Suggestions are usually ready within an hour, often sooner, and you can keep using Pagemarks or close it while the Librarian works. Nothing you do will interrupt it. The Librarian looks at your library as it was when you asked, so if you move a Pagemark yourself while it works, the review might still suggest moving it. The review points these out with a note (for example, “You've moved this since the review started”), and you can click Skip to keep your own choice.</li>
-            <li>Each time you ask is one Librarian visit. The owner decides how many visits each person has.</li>
-            <li>Suggestions are made with the help of AI. Only the titles and web addresses of Unfiled Pagemarks are sent.</li>
-          </ul>
-          <p class="tribute">Named in memory of Bill, a reference librarian and friend, whose idea of checking for broken links helped start Pagemarks.</p>
-        </details>
-        <details class="howto">
-          <summary>Searching</summary>
-          <ul>
-            <li>Search looks through titles, web addresses, descriptions, notes, folders and tags. Every word you type must match.</li>
-            <li>It always searches all your Pagemarks, whichever page you're on.</li>
-            <li>Clicking anywhere in the sidebar (or a folder name in a result) clears the search and takes you there. Esc or ✕ clears it too.</li>
-            <li>To clear it any time, click <strong>✕</strong> in the search box or press Esc.</li>
-          </ul>
-        </details>
-        <details class="howto">
-          <summary>Content rules</summary>
-          <ul>
-            <li>Pagemarks doesn't allow adult, violent, hateful or harmful content.</li>
-            <li>Each Pagemark is checked when it's saved or imported: a short list of blocked sites, a word filter (titles, notes, tags, folder names, web addresses) and Cloudflare's family-safe check for adult and malware sites. Only the site name is sent to Cloudflare.</li>
-            <li>If something isn't allowed, it simply isn't saved. Nobody is blocked or penalized automatically.</li>
-            <li>Only a <em>count</em> of refused saves is kept for each account, never which site or text was refused. The owner can see the counts in the Invite list.</li>
-          </ul>
-          <div class="owner-note owner-only" hidden>
-            <span class="owner-badge">Only you see this</span>
-            <p>To test the content rules, add one of these. Each should be refused and add 1 to your count in the Invite list.</p>
-            <ul>
-              <li><em>blocked-test.pagemarks.com</em> tests Pagemarks' own list</li>
-              <li><em>malware.testcategory.com</em> tests Cloudflare's malware check</li>
-              <li><em>nudity.testcategory.com</em> tests Cloudflare's adult-content check</li>
-            </ul>
+      <section id="display-section">
+        <h3>Display</h3>
+        <fieldset class="seg-group">
+          <legend>Text size</legend>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="pref-size" value="standard"> Standard</label>
+            <label><input type="radio" name="pref-size" value="large"> Large</label>
+            <label><input type="radio" name="pref-size" value="larger"> Larger</label>
+            <label><input type="radio" name="pref-size" value="largest"> Largest</label>
           </div>
-        </details>
-        <details class="howto">
-          <summary>Updates</summary>
-          <ul>
-            <li>A notice appears when a newer version is online. Click <em>Reload now</em>.</li>
-          </ul>
-          <div class="owner-note owner-only" hidden>
-            <span class="owner-badge">Only you see this</span>
-            <p>To install a new version: unzip, select all files, drag them onto the GitHub upload page, then <em>Commit changes</em>.</p>
-            <p>To see the Home card that suggests the browser button (normally hidden for you), open <em>www.pagemarks.com/#preview-card</em>.</p>
+        </fieldset>
+        <fieldset class="seg-group">
+          <legend>Appearance</legend>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="pref-theme" value="light"> Light</label>
+            <label><input type="radio" name="pref-theme" value="dark"> Dark</label>
+            <label><input type="radio" name="pref-theme" value="auto"> Match my device</label>
           </div>
-        </details>
-        <details class="howto owner-only" hidden>
-          <summary>Homepage (not public yet)</summary>
-          <div class="owner-note">
-            <span class="owner-badge">Only you see this</span>
-            <p>A public homepage is ready but not linked anywhere: <em>www.pagemarks.com/welcome</em></p>
-            <ul>
-              <li>It explains Pagemarks to visitors, with a picture of the sample library, and links to the demo, Our promise and the privacy policy.</li>
-              <li>Search engines are told not to list it for now.</li>
-              <li>To launch it: make it the first page visitors see, and let search engines list it.</li>
-              <li>A draft <strong>pricing page</strong> is linked from it: <em>www.pagemarks.com/pricing</em>. Individual $30 a year; Family up to 5 people, $60 a year; 10,000 Pagemarks per person; no swap limits. Nothing can be bought yet.</li>
-            </ul>
+        </fieldset>
+        <fieldset class="seg-group">
+          <legend>Holidays on Home<span id="holiday-region" class="visually-hidden"></span></legend>
+          <div class="hol-row">
+            <label class="check" title="Like Independence Day and Thanksgiving"><input type="checkbox" id="pref-civic"> Civic</label>
+            <label class="check" title="Like Mother's Day and Halloween"><input type="checkbox" id="pref-everyday"> Everyday</label>
+            <label class="check" title="Holidays of all faiths"><input type="checkbox" id="pref-allfaiths"> Faiths</label>
+            <button type="button" class="link-btn how-link" id="btn-faiths" aria-expanded="false" aria-controls="faith-row">Choose faiths ▸</button>
           </div>
-        </details>
-        <details class="howto owner-only" hidden>
-          <summary>Demo (not public yet)</summary>
-          <div class="owner-note">
-            <span class="owner-badge">Only you see this</span>
-            <p>A “Try Pagemarks” demo is ready but not linked anywhere. Anyone with this address can open it: <em>www.pagemarks.com/?demo</em></p>
-            <ul>
-              <li>No sign-in. Visitors start with a sample library and can add, organize and tidy up like a member. The same content checks apply.</li>
-              <li>Everything stays in the visitor's own browser tab and is erased when they close it. Visitors never see each other's changes, and nothing is saved to Pagemarks.</li>
-              <li>It costs nothing to run.</li>
-              <li>To release it: add the “Try Pagemarks” link to the sign-in screen and a line about it to the privacy policy.</li>
-            </ul>
+          <div class="faith-row" id="faith-row" hidden>
+            <label class="check"><input type="checkbox" id="pref-christian"> Christian</label>
+            <label class="check"><input type="checkbox" id="pref-jewish"> Jewish</label>
+            <label class="check"><input type="checkbox" id="pref-muslim"> Muslim</label>
+            <label class="check"><input type="checkbox" id="pref-hindu"> Hindu</label>
           </div>
-        </details>
+        </fieldset>
       </section>
 
       <section id="librarian-section" hidden>
         <h3>The Librarian</h3>
-        <p class="muted">The Librarian is Pagemarks' AI helper. Each visit, it can do one of two jobs: <em>file your Unfiled Pagemarks</em>, suggesting a folder for each, or <em>review your whole library</em>, suggesting folders to merge or rename and Pagemarks that seem misplaced. Nothing changes until you accept it, and a whole-library review can be undone.</p>
+        <p class="muted">Suggests folders for your Pagemarks, with the help of AI. Nothing changes until you accept it.</p>
         <p id="lib-status" class="lib-status"></p>
         <p class="row"><button type="button" id="btn-ask-librarian" class="btn primary">Ask the Librarian</button>
           <button type="button" id="btn-open-libreview" class="btn" hidden>Open the review</button></p>
-        <p class="muted small-note">Suggestions are made with the help of AI.</p>
       </section>
 
       <section id="ext-section">
-        <h3>Browser button</h3>
-        <p class="muted">The Pagemarks button saves the page you're on in one click: click it, or press <strong>Alt+M</strong>, then <em>Save</em>. It works in Chrome, Edge, Firefox, Brave, Opera and Vivaldi on a computer.</p>
-        <p class="muted">If Alt+M does nothing (a button added before it changed from Alt+P can keep the old key), set it yourself: in Chrome or Edge, open the Extensions menu and choose <em>Keyboard shortcuts</em>; in Firefox, type <em>about:addons</em> in the address bar, then click ⚙ and <em>Manage Extension Shortcuts</em>. Choose Alt+M for “Save this page as a Pagemark”.</p>
-        <p class="muted owner-only" hidden><span class="owner-badge">Only you see this</span> From any page, <strong>Alt+K</strong> takes you to Pagemarks (to your open Pagemarks tab, or a new one).</p>
+        <h3>Save Pagemarks faster</h3>
+        <details class="line-how">
+          <summary><span>Browser button: click it, or press <strong>Alt+M</strong> on any page.</span><span class="how-link">How ▸</span></summary>
+          <p class="muted">It works in Chrome, Edge, Firefox, Brave, Opera and Vivaldi on a computer. After adding it, click the puzzle-piece icon next to the address bar and pin Pagemarks (in Edge, click the eye; in Firefox, click the gear beside Pagemarks, then <em>Pin to Toolbar</em>) so the button stays in view.</p>
+          <p class="muted">If Alt+M does nothing, set it yourself: in Chrome or Edge, open the Extensions menu and choose <em>Keyboard shortcuts</em>; in Firefox, type <em>about:addons</em> in the address bar, then click ⚙ and <em>Manage Extension Shortcuts</em>. Choose Alt+M for “Save this page as a Pagemark”.</p>
+        </details>
         <p id="ext-installed" class="ext-installed" hidden>✓ Installed in this browser</p>
-        <p id="ext-get" class="row" hidden><a id="ext-settings-add" class="btn" target="_blank" rel="noopener">Add to browser</a></p>
+        <p id="ext-get" class="row" hidden><a id="ext-settings-add" class="btn small" target="_blank" rel="noopener">Add to browser</a></p>
         <p id="ext-firefox-note" class="muted" hidden>Firefox will ask whether to allow pagemarks.com to install an add-on. Click <em>Continue to Installation</em>, then <em>Add</em>.</p>
         <p id="ext-soon" class="muted" hidden>Coming soon to the Chrome Web Store.</p>
-        <p class="muted">After adding it, click the puzzle-piece icon next to the address bar and pin Pagemarks (in Edge, click the eye; in Firefox, click the gear beside Pagemarks, then <em>Pin to Toolbar</em>) so the button stays in view.</p>
-      </section>
-
-      <section id="phone-section">
-        <h3>Save from your phone</h3>
-        <p class="muted">Save a page from any app's <em>Share</em> menu, the same way you'd send it to someone.</p>
-        <details class="howto">
+        <details class="line-how" id="phone-section">
+          <summary><span>From your phone: save with the <em>Share</em> button.</span><span class="how-link">How ▸</span></summary>
+          <details class="howto">
           <summary>Android (Chrome)</summary>
           <ol>
             <li>Open www.pagemarks.com in Chrome and sign in.</li>
@@ -626,7 +625,7 @@
             <li>That's it. In any app, tap <em>Share</em> and choose <strong>Pagemarks</strong>. The <em>Save a Pagemark</em> window opens with the page filled in.</li>
           </ol>
         </details>
-        <details class="howto">
+          <details class="howto">
           <summary>iPhone and iPad</summary>
           <p class="muted">First, to open Pagemarks like an app: in Safari, tap <em>Share</em>, then <em>Add to Home Screen</em>.</p>
           <p class="muted">To add Pagemarks to the Share menu, make a small Shortcut once (about 2 minutes):</p>
@@ -646,116 +645,34 @@
           </ol>
           <p class="muted">Made it once? In the Shortcuts app, press and hold it, then <em>Share → Copy iCloud Link</em>, and send that link to family. They just tap <em>Add Shortcut</em>.</p>
         </details>
-      </section>
-
-      <section id="display-section">
-        <h3>Display</h3>
-        <p class="muted">These follow your account, so they're the same on every computer and phone you sign in on.</p>
-        <fieldset class="seg-group">
-          <legend>Text size</legend>
-          <div class="seg" role="radiogroup">
-            <label><input type="radio" name="pref-size" value="standard"> Standard</label>
-            <label><input type="radio" name="pref-size" value="large"> Large</label>
-            <label><input type="radio" name="pref-size" value="larger"> Larger</label>
-            <label><input type="radio" name="pref-size" value="largest"> Largest</label>
-          </div>
-        </fieldset>
-        <fieldset class="seg-group">
-          <legend>Appearance</legend>
-          <div class="seg" role="radiogroup">
-            <label><input type="radio" name="pref-theme" value="light"> Light</label>
-            <label><input type="radio" name="pref-theme" value="dark"> Dark</label>
-            <label><input type="radio" name="pref-theme" value="auto"> Match my device</label>
-          </div>
-        </fieldset>
-        <fieldset class="seg-group">
-          <legend>Holidays</legend>
-          <p class="muted">A quiet line on Home on holidays where you live<span id="holiday-region"></span>.</p>
-          <label class="check"><input type="checkbox" id="pref-civic"> Civic holidays, like Independence Day and Thanksgiving</label>
-          <label class="check"><input type="checkbox" id="pref-everyday"> Everyday celebrations, like Mother's Day and Halloween</label>
-          <label class="check"><input type="checkbox" id="pref-allfaiths"> Holidays of all faiths</label>
-          <div class="faith-row">
-            <label class="check"><input type="checkbox" id="pref-christian"> Christian</label>
-            <label class="check"><input type="checkbox" id="pref-jewish"> Jewish</label>
-            <label class="check"><input type="checkbox" id="pref-muslim"> Muslim</label>
-            <label class="check"><input type="checkbox" id="pref-hindu"> Hindu</label>
-          </div>
-          <details id="holiday-all" class="owner-only holiday-all" hidden>
-            <summary>Every holiday on the list <span class="owner-badge">Only you see this</span></summary>
-            <ul id="holiday-all-list" class="holiday-all-list"></ul>
-          </details>
-        </fieldset>
-      </section>
-
-      <section class="owner-only" hidden>
-        <h3>Quiet mode <span class="owner-badge">Only you see this</span></h3>
-        <p class="muted">For sharing your screen: shows only Home, centered on its own like a simple page of links, with no header, sidebar or Pagemarks name, and the browser tab just says “Links”. Press <span class="key">Alt</span> + <span class="key">Q</span> on the Pagemarks page to turn it on or off. It stays on in this browser until you turn it off.</p>
-        <label class="check"><input type="checkbox" id="quiet-toggle"> Quiet mode</label>
+        </details>
       </section>
 
       <section>
-        <h3>Import favorites</h3>
-        <p class="muted">In Chrome, Edge or Firefox, export your favorites (or bookmarks) as an HTML file, then choose it here. Their folders, and in Firefox their tags and descriptions too, come along. Each one becomes a Pagemark. Duplicates are skipped. Each person can keep up to 10,000 Pagemarks. <a href="/guide/#import" target="_blank" rel="noopener">Step-by-step for Chrome, Edge and Firefox</a></p>
-        <input type="file" id="file-import" accept=".html,.htm,text/html" aria-label="Choose a favorites file to import">
+        <h3>Your Pagemarks</h3>
+        <div class="line">
+          <p class="muted">Import favorites from Chrome, Edge or Firefox <a href="/guide/#import" target="_blank" rel="noopener">(how)</a></p>
+          <label class="btn small file-btn">Choose file<input type="file" id="file-import" accept=".html,.htm,text/html" aria-label="Choose a favorites file to import"></label>
+        </div>
         <p id="import-status" class="status"></p>
         <details id="import-details" class="import-details" hidden>
           <summary>Show details</summary>
           <p class="muted">What didn't come in, and why. This list is only shown here, once, and isn't saved.</p>
           <div id="import-details-list"></div>
         </details>
-      </section>
-
-      <section class="owner-only" hidden>
-        <h3>Backups <span class="owner-badge">Only you see this</span></h3>
-        <p class="muted">Every day at about 2 AM Eastern, each person's Pagemarks and folders are copied to a private backup, kept for 14 days. To bring someone's library back:</p>
-        <ol>
-          <li>On GitHub, open the repository, then <em>Actions → Restore Pagemarks → Run workflow</em>.</li>
-          <li>Enter their sign-in email and the backup date (YYYY-MM-DD). Leave <em>add-missing</em> chosen to bring back deleted Pagemarks only, or choose <em>replace</em> to make the library exactly as it was that day.</li>
-          <li>Leave <em>Just report</em> on <em>yes</em> the first time, and read the result. Then run it again with <em>no</em> to do it.</li>
-        </ol>
-      </section>
-
-      <section class="owner-only" hidden>
-        <h3>Allowed sites <span class="owner-badge">Only you see this</span></h3>
-        <p class="muted">The family-safe list sometimes blocks a good site by mistake (it once blocked a CBD oil maker). Sites here skip only that list; the harmful-site check and the word rules still apply. When someone asks for a review, the site appears under <em>Review requests</em>.</p>
-        <h4 class="mini-head">Review requests</h4>
-        <ul id="review-requests" class="allowed-list"></ul>
-        <h4 class="mini-head">Allowed</h4>
-        <ul id="allowed-list" class="allowed-list"></ul>
-        <form id="allowed-add" class="row">
-          <input type="text" id="allowed-input" placeholder="example.com" aria-label="Add an allowed site">
-          <button type="submit" class="btn small">Add</button>
-        </form>
-      </section>
-
-      <section class="owner-only" hidden>
-        <h3>Folder suggestions file <span class="owner-badge">Only you see this</span></h3>
-        <p class="muted">Load a suggestions file. Each Unfiled Pagemark gets its suggested folder ready to accept in Tidy up.</p>
-        <input type="file" id="file-suggest" accept=".json,application/json" aria-label="Choose a folder suggestions file">
-        <p id="suggest-status" class="status"></p>
-      </section>
-
-      <section>
-        <h3>Export</h3>
-        <p class="muted">Take your Pagemarks anywhere. The <strong>HTML</strong> file imports into any browser (Edge, Chrome, Firefox, Safari) with your folders and order; starred ones also go in a “★ Home” folder, and Firefox keeps tags and notes too. <strong>JSON</strong> is a complete backup of everything.</p>
-        <div class="row">
-          <button type="button" class="btn" id="btn-export-html">Download HTML</button>
-          <button type="button" class="btn" id="btn-export-json">Download JSON</button>
+        <div class="line">
+          <p class="muted">Download a copy of everything</p>
+          <span class="row-tight">
+            <button type="button" class="btn small" id="btn-export-html" title="Imports into any browser, with your folders">HTML</button>
+            <button type="button" class="btn small" id="btn-export-json" title="A complete backup of everything">JSON</button>
+          </span>
         </div>
       </section>
 
-      <section id="invite-section" hidden>
-        <h3>Invite list <span class="owner-badge">Only you see this</span></h3>
-        <p class="muted">People must sign in with this exact Google email.</p>
-        <form id="form-invite" class="row">
-          <input type="email" id="invite-email" placeholder="name@gmail.com" required>
-          <button type="submit" class="btn primary">Invite</button>
-        </form>
-        <ul id="invite-list" class="invite-list"></ul>
-      </section>
-
       <section>
-        <p class="muted"><a href="/promise/" target="_blank" rel="noopener">Our promise</a> · <a href="/privacy/" target="_blank" rel="noopener">Privacy policy</a> · <a href="/accessibility/" target="_blank" rel="noopener">Accessibility</a></p>
+        <h3>Help</h3>
+        <p class="help-links"><a href="/guide/" target="_blank" rel="noopener">Getting started</a> <a href="/how/" target="_blank" rel="noopener">How Pagemarks works</a> <a href="/promise/" target="_blank" rel="noopener">Our promise</a> <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> <a href="/accessibility/" target="_blank" rel="noopener">Accessibility</a></p>
+        <p class="muted small-note">Pagemarks version <span id="app-version"></span></p>
       </section>
     </div>
   </dialog>
@@ -777,6 +694,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=150"></script>
+  <script type="module" src="app.js?v=152"></script>
 </body>
 </html>

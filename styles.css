@@ -1346,3 +1346,48 @@ html.mw760 .home-group.wide .home-list { columns: 1; }
 /* v149: "1.) " at the start of a title sets your own order; hidden except in Organize */
 .order-num { display: none; }
 body.editing .order-num { display: inline; color: var(--dim); font-weight: 400; }
+
+/* ---------- v152: Settings, trimmed ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#dlg-settings .admin-link { display: flex; align-items: center; gap: 0.6rem; width: 100%; margin: 0.9rem 0 0; padding: 0.55rem 0.8rem;
+  border: 1px dashed var(--badge-line); background: var(--badge); border-radius: 8px; color: var(--ink); font: inherit; font-size: var(--set-text, 0.92rem); text-align: left; cursor: pointer; }
+#dlg-settings .admin-link:hover { filter: brightness(0.97); }
+#dlg-settings fieldset.seg-group { margin-top: 0.75rem; }
+#dlg-settings fieldset.seg-group legend { margin-bottom: 0.35rem; }
+#dlg-settings .hol-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.3rem; }
+#dlg-settings .hol-row label.check { margin: 0; }
+#dlg-settings .faith-row { margin: 0.5rem 0 0 0; }
+#dlg-settings .how-link, #dlg-settings .link-btn.how-link { color: var(--accent); font-size: var(--set-text, 0.92rem); white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
+#dlg-settings details.line-how { margin: 0.4rem 0; }
+#dlg-settings details.line-how > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; list-style: none; cursor: pointer; color: var(--muted); font-size: var(--set-text, 0.92rem); }
+#dlg-settings details.line-how > summary::-webkit-details-marker { display: none; }
+#dlg-settings details.line-how[open] > summary .how-link { visibility: hidden; }
+#dlg-settings details.line-how > :not(summary) { margin-left: 0.2rem; }
+#dlg-settings .line { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0.5rem 0; }
+#dlg-settings .line > p { margin: 0; }
+#dlg-settings .row-tight { display: inline-flex; gap: 0.4rem; }
+.file-btn { position: relative; overflow: hidden; cursor: pointer; display: inline-block; }
+.file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+#dlg-settings .help-links { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: var(--set-text, 0.92rem); }
+#dlg-settings .help-links a { color: var(--accent); }
+
+/* ---------- v152: Admin, the owner's page ---------- */
+body.admin-open .layout { display: none; }
+.admin-page { max-width: 1060px; margin: 0 auto; padding: 2.2rem 2rem 4rem; }
+.admin-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.6rem; }
+.admin-top h1 { font-size: 1.7rem; margin: 0; display: flex; align-items: center; gap: 0.7rem; }
+.admin-back { color: var(--accent); font-size: 1rem; }
+.admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; align-items: start; }
+.admin-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.3rem; }
+.admin-card h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+.admin-card p { margin: 0.35rem 0; }
+.admin-card .row { display: flex; gap: 0.5rem; margin: 0.6rem 0; }
+.admin-card .row input { flex: 1; min-width: 0; }
+.admin-card details { margin-top: 0.5rem; }
+.admin-card details summary { cursor: pointer; color: var(--accent); }
+.admin-card .owner-note .owner-badge:empty { display: none; }
+.admin-wide { grid-column: 1 / -1; }
+.admin-card .mini-head { font-size: 0.95rem; margin: 0.8rem 0 0.2rem; }
+@media (max-width: 760px) { .admin-grid { grid-template-columns: 1fr; } .admin-page { padding: 1.4rem 1rem 3rem; } }
+html.mw760 .admin-grid { grid-template-columns: 1fr; }
