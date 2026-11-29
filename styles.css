@@ -285,6 +285,8 @@ dialog label {
   margin-bottom: 0.95rem;
 }
 dialog label input, dialog label textarea, dialog label .row { margin-top: 0.3rem; font-weight: 400; }
+/* The typed text stays regular weight (the input[type] rule above would otherwise inherit the bold label) */
+dialog label input:is([type="text"], [type="url"], [type="email"], [type="search"]) { font-weight: 400; }
 dialog label.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
 dialog label.check input { width: auto; margin: 0; }
 

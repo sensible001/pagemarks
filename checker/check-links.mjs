@@ -297,14 +297,22 @@ async function iconLoads(url) {
   } catch { return false; }
   finally { clearTimeout(t); }
 }
-const iconCache = new Map();   // website → Promise of its icon address ("" if none; null if we couldn't tell)
+const iconCache = new Map();   // website → Promise of { icon, backup }; icon is "" if none, null if we couldn't tell
 function siteIcon(url) {
   const host = hostOfUrl(url);
   if (!iconCache.has(host)) iconCache.set(host, (async () => {
     const page = await samplePage(url);
-    if (!page) return null;   // couldn't load the page tonight: keep whatever icon we had
-    for (const c of iconCandidates(page.html, page.finalUrl).slice(0, 4)) if (await iconLoads(c)) return c;
-    return "";
+    if (!page) {
+      // Couldn't read the page (it needs a sign-in, turns checkers away, or is down tonight).
+      // The site's /favicon.ico may still be public, so try that as a backup.
+      try {
+        const ico = new URL("/favicon.ico", url).href;
+        if (await iconLoads(ico)) return { icon: ico, backup: true };
+      } catch {}
+      return { icon: null, backup: false };   // keep whatever icon we had
+    }
+    for (const c of iconCandidates(page.html, page.finalUrl).slice(0, 4)) if (await iconLoads(c)) return { icon: c, backup: false };
+    return { icon: "", backup: false };
   })());
   return iconCache.get(host);
 }
@@ -451,8 +459,9 @@ async function worker() {
     // The site's icon: saved only when it changes
     let iconChanged = false;
     if (shown !== "broken") {
-      const icon = await siteIcon(url);
-      if (icon !== null && icon !== (data.icon || "")) {
+      const { icon, backup } = await siteIcon(url);
+      // A backup /favicon.ico only fills an empty spot; it never replaces an icon read from the page.
+      if (icon !== null && icon !== (data.icon || "") && !(backup && data.icon)) {
         update.icon = icon; iconChanged = true;
         if (icon) iconTotals.updated++; else iconTotals.cleared++;
       }

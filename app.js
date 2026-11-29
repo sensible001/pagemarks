@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=153";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=153";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=155";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=155";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -2280,6 +2280,10 @@ const dlgEdit = $("#dlg-edit");
 function openEdit(b = null) {
   editingId = b ? b.id : null;
   $("#edit-heading").textContent = b ? "Edit Pagemark" : "Add Pagemark";
+  // Title first when saving or editing; the address first when adding one yourself (paste it, then Look up)
+  const urlField = $("#f-url").closest("label"), titleField = $("#f-title").closest("label");
+  if (!b && !document.body.classList.contains("quick")) titleField.before(urlField); else urlField.before(titleField);
+  urlField.after($("#dup-warning"));
   $("#f-url").value = b ? b.url : "";
   $("#f-title").value = b ? b.title || "" : "";
   $("#f-desc").value = b ? b.description || "" : "";
@@ -3346,7 +3350,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "153";
+const APP_VERSION = "155";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
