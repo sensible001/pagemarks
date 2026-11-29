@@ -1411,15 +1411,9 @@ body.quick #dlg-edit .https-note { margin: -0.3rem 0 0.6rem; }
 
 /* ---------- v161: Font (Settings → Display) ----------
    Gentium Plus is the default. The others load only for people who choose them.
-   The Pagemarks name beside the logo always stays in Gentium Plus. */
-@font-face { font-family: "Coelacanth"; src: url("fonts/coelacanth/Coelacanth.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Coelacanth"; src: url("fonts/coelacanth/CoelacanthIt.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Coelacanth"; src: url("fonts/coelacanth/CoelacanthBold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
+   Everything follows the choice, the Pagemarks name beside the logo included. */
 html[data-font="literata"] { --font: "Literata", Georgia, serif; }
-html[data-font="coelacanth"] { --font: "Coelacanth", "Gentium Plus", Georgia, serif; }
 html[data-font="atkinson"] { --font: "Atkinson Hyperlegible", system-ui, sans-serif; }
-html[data-font="device"] { --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-.brand, .quick-brand { font-family: "Gentium Plus", Cambria, Georgia, "Times New Roman", serif; }
 
 /* ---------- v161: site icons in Dark mode ----------
    Many icons are dark shapes on a see-through background and vanish on a dark tile,

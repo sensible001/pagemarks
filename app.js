@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=161";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=161";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=162";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=162";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -306,7 +306,8 @@ function applyPrefs() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161513" : "#3f8069");
   for (const r of document.querySelectorAll('input[name="pref-size"]')) r.checked = r.value === (prefs.size || "standard");
   for (const r of document.querySelectorAll('input[name="pref-theme"]')) r.checked = r.value === theme;
-  for (const r of document.querySelectorAll('input[name="pref-font"]')) r.checked = r.value === (prefs.font || "gentium");
+  const font = ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium";   // an older choice that's gone → Gentium Plus
+  for (const r of document.querySelectorAll('input[name="pref-font"]')) r.checked = r.value === font;
   for (const k of HOLIDAY_KINDS) { const c = document.getElementById("pref-" + k); if (c) c.checked = !!prefs[k]; }
   const all = document.getElementById("pref-allfaiths");
   if (all) {
@@ -3431,7 +3432,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "161";
+const APP_VERSION = "162";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
