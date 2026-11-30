@@ -1466,3 +1466,25 @@ html.mw760 .topbar-main > .icon-btn svg { width: 17px; height: 17px; }
 /* Save window: rows never squeeze when space is short (that made "Already saved" run into the
    checkboxes); the form scrolls instead, with Cancel and Save staying in view. */
 body.quick #dlg-edit form > * { flex-shrink: 0; }
+
+/* ---------- v165: Suggested folders sit with Folder ----------
+   On a computer, Folder and Tags are side by side and Suggested runs across below both.
+   On a phone they stack, so Suggested (or "Already saved") moves up, right under Folder. */
+.two-col { gap: 0 1rem; }
+.two-col > .suggest-line, .two-col > #dup-warning { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .two-col > label:first-child { order: 1; }
+  .two-col > .suggest-line, .two-col > #dup-warning { order: 2; }
+  .two-col > label:nth-child(2) { order: 3; }
+}
+html.mw760 .two-col > label:first-child { order: 1; }
+html.mw760 .two-col > .suggest-line, html.mw760 .two-col > #dup-warning { order: 2; }
+html.mw760 .two-col > label:nth-child(2) { order: 3; }
+/* v165: no extra space between rows inside a card (the calm view's 0.6rem list gap was adding to
+   the bottom of every row but the last). The dividing line and the row padding do the spacing. */
+.list-cards .list-group .bm-list { gap: 0; }
+/* Equal visible space above and below each row's text (measured to the ink, not the boxes),
+   and the last row ends the card with the same space as the rows above it */
+.list-cards .list-group .bm { padding: 0.5rem 0 0.75rem; }
+.list-cards .list-group .bm.picked { padding: 0.5rem 0.4rem 0.75rem; }
+.list-cards .list-group { padding-bottom: 0; }
