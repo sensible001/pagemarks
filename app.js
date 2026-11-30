@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=163";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=163";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=164";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=164";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -65,6 +65,26 @@ const QUICK = (() => {
 })();
 if (QUICK) document.body.classList.add("quick");
 let quickOpened = false, quickSaved = false, quickFinished = false;
+// The save window is small, so your Text size applies only as far as the form still fits without
+// scrolling: Largest, then Larger, then Large, then Standard. (Resizing the window tries again.)
+function fitQuick() {
+  if (!QUICK || !window.pmApplyDisplay) return;
+  const form = document.querySelector("#dlg-edit form");
+  const want = { large: 1.1, larger: 1.25, largest: 1.5 }[prefs.size] || 1;
+  for (const cap of [1.5, 1.25, 1.1, 1].filter((c) => c <= want)) {
+    window.pmZoomCap = cap;
+    window.pmApplyDisplay(prefs);
+    if (!form || !document.getElementById("dlg-edit").open || form.scrollHeight <= form.clientHeight + 1) return;
+  }
+}
+// Notes that appear a moment later ("Already saved", the https note) can change what fits
+if (QUICK) {
+  const refit = new MutationObserver(() => fitQuick());
+  for (const id of ["dup-warning", "https-note"]) {
+    const n = document.getElementById(id);
+    if (n) refit.observe(n, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
+  }
+}
 
 // ---------- Quiet mode (Alt+Q) ----------
 // For screen sharing: Home on its own, centered like a simple page of links. The header, sidebar,
@@ -301,6 +321,7 @@ if (prefs.religious && prefs.christian === undefined) prefs.christian = true;   
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 function applyPrefs() {
   if (window.pmApplyDisplay) window.pmApplyDisplay(prefs);
+  if (QUICK) fitQuick();
   const theme = prefs.theme || "light";
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161513" : "#3f8069");
@@ -341,7 +362,7 @@ async function loadPrefs() {
 }
 darkQuery.addEventListener?.("change", () => { if (prefs.theme === "auto") applyPrefs(); });
 let prefsResize = 0;
-window.addEventListener("resize", () => { if (prefs.size && prefs.size !== "standard") { clearTimeout(prefsResize); prefsResize = setTimeout(() => window.pmApplyDisplay?.(prefs), 120); } });
+window.addEventListener("resize", () => { if (prefs.size && prefs.size !== "standard") { clearTimeout(prefsResize); prefsResize = setTimeout(() => { window.pmApplyDisplay?.(prefs); if (QUICK) fitQuick(); }, 120); } });
 document.querySelectorAll('input[name="pref-size"]').forEach((r) => r.addEventListener("change", () => setPref("size", r.value)));
 document.querySelectorAll('input[name="pref-theme"]').forEach((r) => r.addEventListener("change", () => setPref("theme", r.value)));
 document.querySelectorAll('input[name="pref-font"]').forEach((r) => r.addEventListener("change", () => setPref("font", r.value)));
@@ -2386,6 +2407,7 @@ function openQuick() {
   $("#btn-save").focus({ preventScroll: true });
   dlgEdit.scrollTop = 0;
   requestAnimationFrame(() => { dlgEdit.scrollTop = 0; });
+  fitQuick();
 }
 
 // Leaving quick-save: close the little window if we can, otherwise say so calmly.
@@ -3452,7 +3474,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "163";
+const APP_VERSION = "164";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

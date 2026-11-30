@@ -1428,7 +1428,7 @@ html[data-theme="dark"] .fav:has(img) { background: #d8d2c5; }
    Every list shows its Pagemarks grouped by folder, in cards like Home's, stacked in one column.
    Inside a card, Pagemarks are rows divided by thin lines instead of boxes of their own. */
 .list-cards { display: block; }
-.list-group { margin: 0 0 1rem; padding: 0.85rem 0.6rem 0.35rem; }
+.list-group { margin: 0 0 1rem; padding: 0.85rem 0.6rem 0.6rem; }
 .list-group .home-group-title { margin-bottom: 0; }
 .list-group .bm-list { gap: 0; }
 .list-group .bm {
@@ -1454,7 +1454,15 @@ html.mw760 .topbar-main > .btn { height: 2rem; padding: 0 0.65rem; font-size: 0.
 html.mw760 .topbar-main > .icon-btn { width: 2rem; padding: 0; }
 html.mw760 .topbar-main > .icon-btn svg { width: 17px; height: 17px; }
 /* Rows line up with the card's heading rule; no shading on hover (the title underlines instead) */
-.list-cards .list-group .bm { margin: 0 0.4rem; padding: 0.85rem 0 0.7rem; }
+.list-cards .list-group .bm { margin: 0 0.4rem; padding: 0.6rem 0; }
 .list-group .bm:hover { background: transparent; }
-.list-cards .list-group .bm.picked { margin: 0; padding: 0.85rem 0.4rem 0.7rem; border-radius: 8px; }
+.list-cards .list-group .bm.picked { margin: 0; padding: 0.6rem 0.4rem; border-radius: 8px; }
 .list-group .bm.picked + .bm { border-top-color: transparent; }
+
+/* ---------- v164 ----------
+   Folder picker: its list's height limit now allows for Text size (the page is zoomed), so at
+   Largest it no longer fills the whole window. */
+.pick-list { max-height: min(calc(52vh / var(--z, 1)), 420px); }
+/* Save window: rows never squeeze when space is short (that made "Already saved" run into the
+   checkboxes); the form scrolls instead, with Cancel and Save staying in view. */
+body.quick #dlg-edit form > * { flex-shrink: 0; }
