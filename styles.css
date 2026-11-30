@@ -1390,6 +1390,27 @@ body.admin-open .layout { display: none; }
 .admin-card details summary { cursor: pointer; color: var(--accent); }
 .admin-card .owner-note .owner-badge:empty { display: none; }
 .admin-wide { grid-column: 1 / -1; }
+/* Admin → AI for the Librarian */
+#ai-card { min-width: 0; }   /* keeps the card within a phone screen; a wide table scrolls inside it */
+.ai-why { margin: 0 0 0.9rem; }
+.ai-table-wrap { overflow-x: auto; }
+.ai-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.ai-table th, .ai-table td { text-align: left; padding: 0.4rem 0.9rem 0.4rem 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.ai-table th { font-weight: 700; color: var(--muted); font-size: 0.85rem; }
+.ai-table .num { text-align: right; white-space: nowrap; }
+.ai-others .ai-table td:first-child { white-space: nowrap; }
+.ai-table th:last-child, .ai-table td:last-child { padding-right: 0; }
+.ai-table tbody tr:last-child td { border-bottom: 0; }
+.ai-tag { font-size: 0.72rem; letter-spacing: 0.03em; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--accent-soft, #e6efe9); color: var(--accent); white-space: nowrap; }
+.ai-others { margin-top: 1rem; }
+.ai-foot, .ai-status { font-size: 0.88rem; margin: 0.7rem 0 0; }
+@media (max-width: 560px) {
+  .ai-table { font-size: 0.84rem; }
+  .ai-table th { font-size: 0.78rem; }
+  .ai-table th, .ai-table td { padding-right: 0.55rem; }
+  .ai-table th.num { white-space: normal; }
+}
+
 .admin-card .mini-head { font-size: 0.95rem; margin: 0.8rem 0 0.2rem; }
 @media (max-width: 760px) { .admin-grid { grid-template-columns: 1fr; } .admin-page { padding: 1.4rem 1rem 3rem; } }
 html.mw760 .admin-grid { grid-template-columns: 1fr; }

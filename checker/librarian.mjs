@@ -8,15 +8,13 @@
 // Privacy: this repository is public, so the log only prints counts, never emails, titles or web addresses.
 
 import { isQuota } from "./quiet-quota.mjs";   // first, so it covers everything below
+import { FILE_MODEL, REVIEW_MODEL, MAX_PROMPT_CHARS } from "./ai-config.mjs";   // which model each visit uses
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const MAX_PER_ASK = 2000;   // Pagemarks looked at per ask
 const CHUNK = 200;          // Pagemarks per AI request
-// Filing Unfiled pages is simple work, so a small, inexpensive model does it (about 2 cents
-// for 2,000 Pagemarks). The whole-library review takes more judgment, so it uses a larger one.
-const FILE_MODEL = "claude-haiku-5-5";
-const REVIEW_MODEL = "claude-sonnet-5-5";
+
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 const KEY = process.env.ANTHROPIC_API_KEY;
@@ -196,11 +194,23 @@ async function reviewLibrary(ref, uid) {
   for (const b of all) if (b.folder) counts.set(b.folder, (counts.get(b.folder) || 0) + 1);
   const filed = all.filter((b) => b.folder).sort((a, b) => millis(b.createdAt) - millis(a.createdAt)).slice(0, MAX_FILED);
   const unfiled = all.filter((b) => !b.folder && !b.suggestedFolder).sort((a, b) => millis(a.createdAt) - millis(b.createdAt)).slice(0, MAX_UNFILED);
-  const pages = [...filed, ...unfiled];
-
   const folderLines = [...folders].sort().map((f) => `${f}\t${counts.get(f) || 0} pages${recentFolder(f) ? "\t[recent]" : ""}`);
-  const pageLines = pages.map((b, i) => [i, b.folder || "(unfiled)", recentPage(b) ? "[recent]" : "",
-    (b.title || "").replace(/\s+/g, " ").slice(0, 150), shortUrl(b.url)].join("\t"));
+  const lineFor = (b, i) => [i, b.folder || "(unfiled)", recentPage(b) ? "[recent]" : "",
+    (b.title || "").replace(/\s+/g, " ").slice(0, 150), shortUrl(b.url)].join("\t");
+
+  // Keep the request under the size where the AI's price goes up: every Unfiled Pagemark is
+  // included, then filed ones from the most recently saved back, until the room runs out.
+  let room = MAX_PROMPT_CHARS - REVIEW_SYSTEM.length - folderLines.join("\n").length - 200
+    - unfiled.reduce((sum, b) => sum + lineFor(b, 9999).length + 1, 0);
+  let keep = 0;
+  for (const b of filed) {
+    room -= lineFor(b, 9999).length + 1;
+    if (room < 0) break;
+    keep++;
+  }
+  filed.splice(keep);
+  const pages = [...filed, ...unfiled];
+  const pageLines = pages.map(lineFor);
   const answer = await callClaude(REVIEW_MODEL, REVIEW_SYSTEM,
     `Folders (name, pages, flag):\n${folderLines.join("\n") || "(none yet)"}\n\nPages (number, folder, flag, title, address):\n${pageLines.join("\n")}`,
     16000, "{", "}");

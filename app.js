@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=175";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=175";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=176";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=176";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -2675,6 +2675,7 @@ function openAdmin() {
   document.body.classList.add("admin-open");
   $("#admin-page").hidden = false;
   renderHolidayList();
+  renderAiCard();
   window.scrollTo(0, 0);
   $("#admin-page h1").focus?.();
 }
@@ -2682,6 +2683,71 @@ function closeAdmin() {
   if (!document.body.classList.contains("admin-open")) return;
   document.body.classList.remove("admin-open");
   $("#admin-page").hidden = true;
+}
+// Admin → AI for the Librarian. The weekly price check (checker/ai-prices.mjs) saves the AI
+// provider's price list in the owner's own settings; model names come only from there.
+// Each visit's size is the most it can send and receive, so the costs are the most a visit costs.
+const AI_VISITS = [
+  { key: "file", label: "File Unfiled Pagemarks", tin: 73000, tout: 30000 },     // 2,000 Pagemarks
+  { key: "review", label: "Review the whole library", tin: 90000, tout: 6000 },  // trimmed to stay under 100,000
+];
+const aiName = (p) => p.name.replace(/^Claude\s+/, "");   // every model on the list is the same family
+const aiCost = (p, v) => (v.tin * p.input + v.tout * p.output) / 1e6;
+const fmtCost = (x) => x < 0.005 ? "under 1¢" : x < 1 ? `${Math.round(x * 100)}¢` : `$${x.toFixed(2)}`;
+const fmtRate = (n) => "$" + (Number.isInteger(n) ? n : Number.isInteger(n * 100) ? n.toFixed(2) : n);
+function aiTable(head, rows, numFrom) {   // columns from numFrom on hold numbers, set to the right
+  return el("table", { class: "ai-table" },
+    el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= numFrom ? "num" : "", text: h })))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { class: i >= numFrom ? "num" : "" }, ...(Array.isArray(c) ? c : [c])))))));
+}
+async function renderAiCard() {
+  if (!isAdmin || !user) return;
+  const ref = doc(db, "users", user.uid, "meta", "aiModels");
+  let d = {};
+  try { const s = await getDoc(ref); if (s.exists()) d = s.data(); } catch (err) { console.error(err); }
+  // Ask the weekly check to save prices here (Admin is the only place that sets this)
+  if (d.watch !== true) { try { await setDoc(ref, { watch: true }, { merge: true }); } catch (err) { console.error(err); } }
+  const status = $("#ai-status");
+  const prices = Array.isArray(d.prices) ? d.prices : [];
+  if (!prices.length) {
+    $("#ai-current").replaceChildren();
+    $("#ai-others").replaceChildren();
+    status.textContent = "No prices yet. On GitHub, open Actions → Check AI prices → Run workflow, then reopen Admin in a minute.";
+    return;
+  }
+  // The lower price where a model has two (it depends on how long a request is)
+  const rowFor = (id) => prices.find((p) => p.id === id && !/over/i.test(p.tier)) || prices.find((p) => p.id === id);
+  const cur = d.current || {};
+  const inUse = new Set([cur.file, cur.review]);
+  $("#ai-current").replaceChildren(aiTable(["Visit", "Model", "In / out", "Max"],
+    AI_VISITS.map((v) => {
+      const p = rowFor(cur[v.key]);
+      return p ? [v.label, aiName(p), `${fmtRate(p.input)} / ${fmtRate(p.output)}`, fmtCost(aiCost(p, v))]
+               : [v.label, cur[v.key] || "—", "not on the price list", "—"];
+    }), 2));
+
+  // Other options: every model on sale now, cheapest first. New means it appeared after the first check.
+  const seen = d.firstSeen || {};
+  const isNew = (p) => d.baseline && seen[p.name] > d.baseline && Date.now() - Date.parse(seen[p.name]) < 120 * 864e5;
+  const names = new Set();
+  const others = prices
+    .filter((p) => !p.retired && !p.limited && !/over/i.test(p.tier) && !names.has(p.name) && names.add(p.name))
+    .sort((a, b) => a.input - b.input || a.output - b.output);
+  const tag = (t) => el("span", { class: "ai-tag", text: t });
+  $("#ai-others").replaceChildren(aiTable(["Model", "In", "Out", "Unfiled visit", "Library visit"],
+    others.map((p) => [
+      [aiName(p), ...(inUse.has(p.id) ? [" ", tag("In use")] : []), ...(isNew(p) ? [" ", tag("New")] : [])],
+      fmtRate(p.input), fmtRate(p.output), fmtCost(aiCost(p, AI_VISITS[0])), fmtCost(aiCost(p, AI_VISITS[1])),
+    ]), 1),
+    el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Visit costs are the most a visit can cost (2,000 Unfiled Pagemarks, or a whole-library review); most cost far less." }));
+  const newCount = others.filter(isNew).length;
+  $("#ai-others-summary").textContent = `Other options (${others.length}${newCount ? `, ${newCount} new` : ""})`;
+
+  const when = (t) => t && t.toMillis ? fmtDate(new Date(t.toMillis())) : "";
+  const parts = [`Prices as of ${when(d.pricesAt) || when(d.checkedAt)}, from `, el("a", { href: d.source || "#", target: "_blank", rel: "noopener", text: "the provider's price list" }), "."];
+  if (d.pricesOk === false) parts.push(` The last check (${when(d.checkedAt)}) couldn't read the list, so these are the last good prices.`);
+  parts.push(" Checked every Monday. To check now: GitHub → Actions → Check AI prices → Run workflow.");
+  status.replaceChildren(...parts);
 }
 $("#btn-admin").addEventListener("click", openAdmin);
 $("#btn-admin-back").addEventListener("click", closeAdmin);
@@ -3575,7 +3641,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "175";
+const APP_VERSION = "176";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
