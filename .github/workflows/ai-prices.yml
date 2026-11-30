@@ -1,0 +1,26 @@
+name: Check AI prices
+
+on:
+  schedule:
+    - cron: "23 8 * * 1"   # Mondays 08:23 UTC = 3:23 AM EST / 4:23 AM EDT
+  workflow_dispatch:        # adds a "Run workflow" button to check right away
+
+permissions:
+  contents: read
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-save --no-audit --no-fund firebase-admin@14
+      - name: Read the AI price list and model list for Admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node checker/ai-prices.mjs
