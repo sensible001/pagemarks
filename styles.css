@@ -1569,10 +1569,10 @@ body.editing .bm-meta .meta-why.calm-only { display: none; }
 .health-list .health-working { margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--line); }
 /* The line at the top of Home */
 .health-report {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem;
+  display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 0.35rem 0.6rem;
   margin: 0 0 1rem; padding: 0.6rem 0.9rem; font-size: 0.95rem;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
 }
 .health-report[hidden] { display: none; }
-.health-report .dot { flex: none; }
-.health-report .health-fix { margin-left: auto; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.health-report .dot { margin-top: 0.5em; }   /* sits beside the first line when the text wraps */
+.health-report .health-fix { grid-column: 1 / -1; justify-self: end; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }

@@ -13,7 +13,10 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const MAX_PER_ASK = 2000;   // Pagemarks looked at per ask
 const CHUNK = 200;          // Pagemarks per AI request
-const MODEL = process.env.LIBRARIAN_MODEL || "claude-sonnet-5-5";
+// Filing Unfiled pages is simple work, so a small, inexpensive model does it (about 2 cents
+// for 2,000 Pagemarks). The whole-library review takes more judgment, so it uses a larger one.
+const FILE_MODEL = "claude-haiku-5-5";
+const REVIEW_MODEL = "claude-sonnet-5-5";
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 const KEY = process.env.ANTHROPIC_API_KEY;
@@ -55,11 +58,11 @@ Guidelines:
 Reply with JSON only: an array with one object per page, like [{"i": 0, "f": "Folder / Sub"}].`;
 
 async function askClaude(items, folders) {
-  return callClaude(SYSTEM, `Existing folders:\n${folders.length ? folders.join("\n") : "(none yet)"}\n\nPages (number, title, address):\n${items.map((b, i) => `${i}\t${(b.title || "").replace(/\s+/g, " ").slice(0, 150)}\t${shortUrl(b.url)}`).join("\n")}`, 8000, "[", "]");
+  return callClaude(FILE_MODEL, SYSTEM, `Existing folders:\n${folders.length ? folders.join("\n") : "(none yet)"}\n\nPages (number, title, address):\n${items.map((b, i) => `${i}\t${(b.title || "").replace(/\s+/g, " ").slice(0, 150)}\t${shortUrl(b.url)}`).join("\n")}`, 8000, "[", "]");
 }
 
-async function callClaude(system, content, maxTokens, open, close) {
-  const body = { model: MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content }] };
+async function callClaude(model, system, content, maxTokens, open, close) {
+  const body = { model, max_tokens: maxTokens, system, messages: [{ role: "user", content }] };
   for (let attempt = 0; attempt < 5; attempt++) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -198,7 +201,7 @@ async function reviewLibrary(ref, uid) {
   const folderLines = [...folders].sort().map((f) => `${f}\t${counts.get(f) || 0} pages${recentFolder(f) ? "\t[recent]" : ""}`);
   const pageLines = pages.map((b, i) => [i, b.folder || "(unfiled)", recentPage(b) ? "[recent]" : "",
     (b.title || "").replace(/\s+/g, " ").slice(0, 150), shortUrl(b.url)].join("\t"));
-  const answer = await callClaude(REVIEW_SYSTEM,
+  const answer = await callClaude(REVIEW_MODEL, REVIEW_SYSTEM,
     `Folders (name, pages, flag):\n${folderLines.join("\n") || "(none yet)"}\n\nPages (number, folder, flag, title, address):\n${pageLines.join("\n")}`,
     16000, "{", "}");
 

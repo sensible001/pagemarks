@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=174";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=174";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=175";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=175";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -714,7 +714,7 @@ async function startQuickPagemarks() {
 }
 
 // ---------- Site icons ----------
-// The nightly checker reads the icon each site itself declares and saves its address on the
+// The daily checker reads the icon each site itself declares and saves its address on the
 // Pagemark (b.icon), so icons stay current. When the checker couldn't reach a site (some sites
 // turn away its servers, or it hasn't checked a new Pagemark yet) and saved no icon, your browser
 // tries the site's usual /favicon.ico first.
@@ -770,7 +770,7 @@ let unsafeHrefs = new Map();   // links that ask before opening (see the click h
 let pmHrefs = new Map();       // every Pagemark's link, for the live check when you open one
 const LINK_LABEL = { ok: "Working", moved: "Moved", broken: "Broken", unknown: "Couldn't check", unsafe: "May be unsafe" };
 // Not secure (http): an address that starts with http:// instead of https://.
-// The nightly checker tries the https version and notes link.https: "yes", "no" or "" (couldn't tell).
+// The daily checker tries the https version and notes link.https: "yes", "no" or "" (couldn't tell).
 const isHttp = (b) => parseUrl(b.url || "")?.protocol === "http:";
 const httpsOf = (url) => (url || "").trim().replace(/^http:/i, "https:");
 const NOT_SECURE = "Not secure (http)";
@@ -950,7 +950,7 @@ function render() {
   try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); }
 }
 
-// The nightly report: one calm line at the top of Home after each link check. It says how many
+// The daily report: one calm line at the top of Home after each link check. It says how many
 // Pagemarks work and what needs fixing, with a link straight to the fixes (Organize → Broken first).
 // When everything works, it simply says so. Not shown in Quiet mode.
 function renderHealthReport() {
@@ -968,8 +968,11 @@ function renderHealthReport() {
     ["changed", n(driftActive), n(driftActive) === 1 ? "looks different" : "look different"],
     ["unknown", n((b) => linkStatus(b) === "unknown"), "couldn't be checked"],
   ].filter((p) => p[1] > 0);
-  const hours = (Date.now() - last) / 36e5;
-  const when = hours < 30 ? "Checked last night" : "Last checked " + fmtDate(new Date(last));
+  // In the member's own time zone, so it reads true anywhere in the world
+  const at = new Date(last);
+  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const daysBack = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(last).setHours(0, 0, 0, 0)) / 864e5);
+  const when = daysBack === 0 ? `Checked today at ${time}` : daysBack === 1 ? `Checked yesterday at ${time}` : "Last checked " + fmtDate(at);
   const dot = el("span", { class: "dot dot-ok", "aria-hidden": "true" });
   if (!parts.length) {
     box.replaceChildren(dot, el("span", { text: `${when}: all ${ok.toLocaleString()} ${ok === 1 ? "Pagemark works" : "Pagemarks work"}.` }));
@@ -3572,7 +3575,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "174";
+const APP_VERSION = "175";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
