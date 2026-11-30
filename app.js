@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=172";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=172";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=174";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=174";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -947,7 +947,44 @@ $("#fv-import").addEventListener("click", () => $("#file-import").click());
 $("#fv-add").addEventListener("click", () => $("#btn-add").click());
 
 function render() {
-  try { renderMain(); } finally { renderFirstVisit(); }
+  try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); }
+}
+
+// The nightly report: one calm line at the top of Home after each link check. It says how many
+// Pagemarks work and what needs fixing, with a link straight to the fixes (Organize → Broken first).
+// When everything works, it simply says so. Not shown in Quiet mode.
+function renderHealthReport() {
+  const box = $("#health-report");
+  const onHome = view.type === "home" && !$("#search").value.trim() && !quietOn() && !QUICK && pmLoaded;
+  const checked = pagemarks.map((b) => b.link && b.link.checkedAt && b.link.checkedAt.toMillis ? b.link.checkedAt.toMillis() : 0);
+  const last = Math.max(0, ...checked);
+  if (!onHome || !last || !$("#first-visit").hidden) { box.hidden = true; return; }
+  const n = (fn) => pagemarks.filter(fn).length;
+  const ok = n((b) => linkStatus(b) === "ok" && !driftActive(b));
+  const parts = [
+    ["broken", n((b) => linkStatus(b) === "broken"), "broken"],
+    ["moved", n((b) => linkStatus(b) === "moved"), "moved"],
+    ["unsafe", n((b) => linkStatus(b) === "unsafe"), "may be unsafe"],
+    ["changed", n(driftActive), n(driftActive) === 1 ? "looks different" : "look different"],
+    ["unknown", n((b) => linkStatus(b) === "unknown"), "couldn't be checked"],
+  ].filter((p) => p[1] > 0);
+  const hours = (Date.now() - last) / 36e5;
+  const when = hours < 30 ? "Checked last night" : "Last checked " + fmtDate(new Date(last));
+  const dot = el("span", { class: "dot dot-ok", "aria-hidden": "true" });
+  if (!parts.length) {
+    box.replaceChildren(dot, el("span", { text: `${when}: all ${ok.toLocaleString()} ${ok === 1 ? "Pagemark works" : "Pagemarks work"}.` }));
+  } else {
+    const text = el("span", {}, `${when}: `, el("strong", { text: `${ok.toLocaleString()} working` }),
+      ...parts.map(([, c, label]) => `, ${c.toLocaleString()} ${label}`), ".");
+    const fix = parts.find((p) => p[0] !== "unknown");
+    const kids = [dot, text];
+    if (fix) {
+      const label = fix[0] === "broken" ? "Fix broken links ›" : fix[0] === "moved" ? "Update moved links ›" : "Review ›";
+      kids.push(el("button", { type: "button", class: "link-btn health-fix", text: label, onclick: () => { setEditing(true); setView({ type: fix[0], value: null }); } }));
+    }
+    box.replaceChildren(...kids);
+  }
+  box.hidden = false;
 }
 
 function renderMain() {
@@ -1164,6 +1201,11 @@ function renderItem(b) {
 
   const meta = el("div", { class: "bm-meta" });
   meta.append(host);
+  // What's wrong, in a quiet word after the address (Organize shows these as pills instead).
+  // "Couldn't check" has no pill, so its word shows in Organize too.
+  const why = s === "broken" ? ["Broken", "why-broken"] : s === "moved" ? ["Moved", "why-moved"]
+    : driftActive(b) ? ["Looks different", "why-moved"] : s === "unknown" ? ["Couldn't check", "why-unknown"] : null;
+  if (why) meta.append(el("span", { class: "meta-why " + why[1] + (s === "unknown" ? "" : " calm-only"), text: " · " + why[0] }));
   // When it was saved: a detail for Organize, not for everyday browsing
   meta.append(el("span", { class: "edit-only", text: " · Saved " + fmtDate(dateOf(b)) }));
   // The folder isn't repeated here: each list card's heading already names it
@@ -3530,7 +3572,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "172";
+const APP_VERSION = "174";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

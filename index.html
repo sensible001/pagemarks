@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=172" sizes="any">
-  <link rel="icon" href="favicon.svg?v=172" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=172">
+  <link rel="icon" href="favicon.ico?v=174" sizes="any">
+  <link rel="icon" href="favicon.svg?v=174" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=174">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=172">
+  <link rel="manifest" href="manifest.webmanifest?v=174">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=172">
+  <link rel="stylesheet" href="styles.css?v=174">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=172", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=174", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=172" alt="" class="welcome-icon">
+      <img src="icon.svg?v=174" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=172" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=174" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -157,13 +157,13 @@
         <button id="btn-tidy" class="btn tidy-btn edit-only" hidden>Tidy up</button>
         <h3 class="edit-only">Link health</h3>
         <ul class="nav-list health-list edit-only">
-          <li><button class="nav-item" data-view="ok"><span class="label"><span class="dot dot-ok"></span>Working</span> <span class="count" id="count-ok">0</span></button></li>
           <li><button class="nav-item" data-view="broken"><span class="label"><span class="dot dot-broken"></span>Broken</span> <span class="count" id="count-broken">0</span></button></li>
           <li><button class="nav-item" data-view="moved"><span class="label"><span class="dot dot-moved"></span>Moved</span> <span class="count" id="count-moved">0</span></button></li>
           <li><button class="nav-item" data-view="unknown"><span class="label"><span class="dot dot-unknown"></span>Couldn't check</span> <span class="count" id="count-unknown">0</span></button></li>
           <li id="li-changed" hidden><button class="nav-item" data-view="changed"><span class="label"><span class="dot dot-changed"></span>Looks different</span> <span class="count" id="count-changed">0</span></button></li>
           <li id="li-http" hidden><button class="nav-item" data-view="http"><span class="label"><span class="http-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="10" height="7" rx="1.5"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 4.9-.7"/></svg></span>Not secure (http)</span> <span class="count" id="count-http">0</span></button></li>
           <li id="li-unsafe" hidden><button class="nav-item" data-view="unsafe"><span class="label"><span class="dot dot-unsafe"></span>May be unsafe</span> <span class="count" id="count-unsafe">0</span></button></li>
+          <li class="health-working"><button class="nav-item" data-view="ok"><span class="label"><span class="dot dot-ok"></span>Working</span> <span class="count" id="count-ok">0</span></button></li>
         </ul>
         <p class="muted small-note edit-only" id="health-note"></p>
         <h3 id="folders-heading" class="drop-root" title="Drop a folder here to move it to the top level">Folders</h3>
@@ -208,7 +208,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=172" alt="" width="36" height="36">
+          <img src="icon.svg?v=174" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -217,7 +217,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=172" alt="" width="36" height="36">
+          <img src="icon.svg?v=174" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -226,7 +226,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=172" alt="" width="36" height="36">
+          <img src="favicon.svg?v=174" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -267,11 +267,12 @@
             <button type="button" id="libreview-finish" class="btn primary">Finish</button>
           </div>
         </div>
+        <p id="health-report" class="health-report" hidden></p>
         <div id="home" class="home" hidden></div>
         <div id="list" class="list-cards"></div>
         <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
         <div id="first-visit" class="first-visit" hidden>
-          <img src="icon.svg?v=172" alt="" width="44" height="44">
+          <img src="icon.svg?v=174" alt="" width="44" height="44">
           <h2>Welcome to Pagemarks</h2>
           <p class="muted">Two ways to begin. You can always do the other one later.</p>
           <div class="fv-choices">
@@ -397,6 +398,7 @@
               <li>No sign-in. Visitors start with a sample library and can add, organize and tidy up like a member. The same content checks apply.</li>
               <li>Everything stays in the visitor's own browser tab and is erased when they close it. Visitors never see each other's changes, and nothing is saved to Pagemarks.</li>
               <li>It costs nothing to run.</li>
+              <li>To see what a brand-new member sees, with an empty library and the welcome card: <a href="/?demo=new" target="_blank" rel="noopener">www.pagemarks.com/?demo=new</a></li>
               <li>To release it: add the “Try Pagemarks” link to the sign-in screen and a line about it to the privacy policy.</li>
             </ul>
           </div>
@@ -409,7 +411,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=172" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=174" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -736,6 +738,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=172"></script>
+  <script type="module" src="app.js?v=174"></script>
 </body>
 </html>

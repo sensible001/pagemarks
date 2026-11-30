@@ -5,7 +5,10 @@
 // Each tab is its own private sandbox: closing the tab erases it (sessionStorage), and visitors
 // never see each other's changes. "Leave the demo" erases it straight away.
 
-const KEY = "pagemarks-demo";
+// www.pagemarks.com/?demo=new starts with an empty library instead of the sample one, to see what a
+// brand-new member sees (the welcome card). It's kept apart from the sample demo.
+const FRESH = /(^|[?&])demo=new(&|$)/.test(location.search.slice(1));
+const KEY = FRESH ? "pagemarks-demo-new" : "pagemarks-demo";
 const GUEST = "Guest (demo)";
 
 // ---------- Time stamps that survive being stored as text ----------
@@ -68,7 +71,9 @@ function sample() {
 
 // ---------- The in-tab "database" ----------
 let store;
-try { store = revive(JSON.parse(sessionStorage.getItem(KEY) || "null")) || sample(); } catch { store = sample(); }
+// A new member has an invitation and nothing else yet
+const start = () => (FRESH ? { ["allowlist/" + GUEST.toLowerCase()]: { addedAt: daysAgo(0) } } : sample());
+try { store = revive(JSON.parse(sessionStorage.getItem(KEY) || "null")) || start(); } catch { store = start(); }
 const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(store)); } catch { /* full: keep going in memory */ } };
 save();
 
