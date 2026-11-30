@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=165" sizes="any">
-  <link rel="icon" href="favicon.svg?v=165" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=165">
+  <link rel="icon" href="favicon.ico?v=166" sizes="any">
+  <link rel="icon" href="favicon.svg?v=166" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=166">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=165">
+  <link rel="manifest" href="manifest.webmanifest?v=166">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=165">
+  <link rel="stylesheet" href="styles.css?v=166">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=165", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=166", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=165" alt="" class="welcome-icon">
+      <img src="icon.svg?v=166" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=165" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=166" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -207,7 +207,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=165" alt="" width="36" height="36">
+          <img src="icon.svg?v=166" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -216,7 +216,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=165" alt="" width="36" height="36">
+          <img src="icon.svg?v=166" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -225,7 +225,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=165" alt="" width="36" height="36">
+          <img src="favicon.svg?v=166" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -390,7 +390,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=165" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=166" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -597,7 +597,7 @@
           <div class="seg seg-wrap" role="radiogroup">
             <label><input type="radio" name="pref-font" value="gentium"> Gentium Plus</label>
             <label><input type="radio" name="pref-font" value="literata"> Literata</label>
-            <label><input type="radio" name="pref-font" value="atkinson"> Atkinson Hyperlegible</label>
+            <label title="Atkinson Hyperlegible"><input type="radio" name="pref-font" value="atkinson"> Atkinson<span class="seg-long">&nbsp;Hyperlegible</span></label>
           </div>
         </fieldset>
         <fieldset class="seg-group">
@@ -621,8 +621,8 @@
         <h3>The Librarian</h3>
         <p class="muted">Suggests folders for your Pagemarks, with the help of AI. Nothing changes until you accept it.</p>
         <p id="lib-status" class="lib-status"></p>
-        <p class="row"><button type="button" id="btn-ask-librarian" class="btn primary">Ask the Librarian</button>
-          <button type="button" id="btn-open-libreview" class="btn" hidden>Open the review</button></p>
+        <p class="row"><button type="button" id="btn-ask-librarian" class="btn small primary">Ask the Librarian</button>
+          <button type="button" id="btn-open-libreview" class="btn small" hidden>Open the review</button></p>
       </section>
 
       <section id="ext-section">
@@ -715,6 +715,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=165"></script>
+  <script type="module" src="app.js?v=166"></script>
 </body>
 </html>
