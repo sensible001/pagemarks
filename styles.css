@@ -1532,3 +1532,27 @@ html.mw560 #dlg-settings .help-links .dot-sep { display: none; }
 #dlg-settings .export-note { margin: 0.1rem 0 0; }
 /* v171: "Either one uses one visit." under the Librarian's choice heading */
 .dlg-libchoice .lib-choice-note { margin: -0.4rem 0 0.9rem; font-size: 0.92rem; }
+
+/* ---------- v172 ---------- */
+/* Organize: visits left, quietly under Ask the Librarian */
+.side-lib-left { margin: 0.35rem 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
+
+/* A calm first visit: one card, two ways to begin (looks like the Librarian's choices) */
+.first-visit {
+  max-width: 34rem; margin: 2.5rem auto 2rem; padding: 2rem 1.75rem 1.5rem; text-align: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+}
+.first-visit h2 { margin: 0.75rem 0 0.35rem; font-size: 1.35rem; }
+.first-visit > .muted { margin: 0 0 1.25rem; }
+.fv-choices { display: grid; gap: 0.75rem; text-align: left; }
+.fv-choice {
+  display: grid; gap: 0.3rem; font: inherit; color: var(--ink); cursor: pointer; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem 1rem;
+}
+.fv-choice strong { font-size: 1.02rem; }
+.fv-choice span { color: var(--ink-2); font-size: 0.93rem; line-height: 1.45; }
+.fv-choice:hover { border-color: var(--green-line-2); background: var(--green-tint); }
+.fv-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.first-visit .fv-help { margin: 1.1rem 0 0; font-size: 0.9rem; }
+.first-visit .fv-help a { color: var(--accent); }
+.first-visit .dot-sep { margin: 0 0.45rem; color: var(--muted); }

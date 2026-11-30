@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=171";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=171";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=172";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=172";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -123,6 +123,17 @@ document.addEventListener("keydown", (e) => {
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyQ") {
     e.preventDefault();
     setQuiet(!quietOn());
+  }
+  // Press / to jump to search (not while typing somewhere, or with a window open)
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !QUICK) {
+    const t = e.target;
+    const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const search = document.getElementById("search");
+    if (!typing && !document.querySelector("dialog[open]") && search && search.offsetParent) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    }
   }
 });
 applyQuiet();
@@ -924,7 +935,22 @@ function renderTree(node, depth) {
   return items;
 }
 
+// A calm first visit: while someone's library is empty, Home and All Pagemarks show one card with
+// two ways to begin (bring your favorites, or save a first page) instead of empty lists and tips.
+function renderFirstVisit() {
+  const show = !!(user && pmLoaded && !pagemarks.length && !QUICK && (view.type === "home" || view.type === "all") && !$("#search").value.trim());
+  $("#first-visit").hidden = !show;
+  document.body.classList.toggle("first-visit-on", show);
+  if (show) for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome", "#guide-welcome"]) $(id).hidden = true;
+}
+$("#fv-import").addEventListener("click", () => $("#file-import").click());
+$("#fv-add").addEventListener("click", () => $("#btn-add").click());
+
 function render() {
+  try { renderMain(); } finally { renderFirstVisit(); }
+}
+
+function renderMain() {
   if (quietOn() && view.type !== "home") view = { type: "home", value: null };   // Quiet mode shows Home only
   // Drop selections that no longer exist
   const ids = new Set(pagemarks.map((b) => b.id));
@@ -3209,9 +3235,19 @@ function renderSideLibrarian(st) {
   // While busy the button stays clickable: it shows how the Librarian is getting on
   btn.classList.toggle("working", !!busy);
   btn.title = busy ? "View progress" : "";
+  const note = $("#side-lib-left");
+  note.hidden = true;
   if (busy) { btn.textContent = "The Librarian is working…"; btn.disabled = false; btn.hidden = false; return; }
   btn.disabled = false;
-  if (st && st.canAsk) { btn.textContent = "Ask the Librarian"; btn.hidden = false; return; }
+  // Always here in Organize while you have visits, with how many are left beneath it
+  const left = librarian ? librarian.left || 0 : 0;
+  if (left > 0) {
+    btn.textContent = "Ask the Librarian";
+    btn.hidden = false;
+    note.textContent = left === 1 ? "1 visit left" : `${left} visits left`;
+    note.hidden = false;
+    return;
+  }
   btn.hidden = true;
 }
 
@@ -3494,7 +3530,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "171";
+const APP_VERSION = "172";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

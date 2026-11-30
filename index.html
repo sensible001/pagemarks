@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=171" sizes="any">
-  <link rel="icon" href="favicon.svg?v=171" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=171">
+  <link rel="icon" href="favicon.ico?v=172" sizes="any">
+  <link rel="icon" href="favicon.svg?v=172" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=172">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=171">
+  <link rel="manifest" href="manifest.webmanifest?v=172">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=171">
+  <link rel="stylesheet" href="styles.css?v=172">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=171", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=172", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=171" alt="" class="welcome-icon">
+      <img src="icon.svg?v=172" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=171" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=172" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -151,6 +151,7 @@
           <li><button class="nav-item" data-view="unfiled">Unfiled <span class="count" id="count-unfiled">0</span></button></li>
         </ul>
         <button id="btn-side-librarian" class="btn tidy-btn lib-btn edit-only" hidden>Ask the Librarian</button>
+        <p id="side-lib-left" class="side-lib-left edit-only" hidden></p>
         <button id="btn-review" class="btn tidy-btn review-btn edit-only" hidden>Review suggestions</button>
         <button id="btn-libreview" class="btn tidy-btn review-btn edit-only" hidden>The Librarian's review</button>
         <button id="btn-tidy" class="btn tidy-btn edit-only" hidden>Tidy up</button>
@@ -207,7 +208,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=171" alt="" width="36" height="36">
+          <img src="icon.svg?v=172" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -216,7 +217,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=171" alt="" width="36" height="36">
+          <img src="icon.svg?v=172" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -225,7 +226,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=171" alt="" width="36" height="36">
+          <img src="favicon.svg?v=172" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -268,6 +269,23 @@
         </div>
         <div id="home" class="home" hidden></div>
         <div id="list" class="list-cards"></div>
+        <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
+        <div id="first-visit" class="first-visit" hidden>
+          <img src="icon.svg?v=172" alt="" width="44" height="44">
+          <h2>Welcome to Pagemarks</h2>
+          <p class="muted">Two ways to begin. You can always do the other one later.</p>
+          <div class="fv-choices">
+            <button type="button" id="fv-import" class="fv-choice">
+              <strong>Bring your favorites</strong>
+              <span>Choose the bookmarks file you saved from Chrome, Edge or Firefox. Your folders come along.</span>
+            </button>
+            <button type="button" id="fv-add" class="fv-choice">
+              <strong>Save your first page</strong>
+              <span>Paste the address of a page you like.</span>
+            </button>
+          </div>
+          <p class="muted fv-help"><a href="/guide/#import" target="_blank" rel="noopener">How to save your favorites from your browser</a><span class="dot-sep" aria-hidden="true">·</span><a href="/guide/" target="_blank" rel="noopener">The short guide</a></p>
+        </div>
         <div id="empty" class="empty" hidden>
           <p id="empty-title">No Pagemarks here yet.</p>
           <p class="muted" id="empty-hint">Click <strong>+ Add</strong> to save a Pagemark, or import your favorites in Settings.</p>
@@ -321,6 +339,7 @@
           <h2>Your shortcuts</h2>
           <p><span class="key">Alt</span> + <span class="key">K</span> goes to Pagemarks from any page: to your open Pagemarks tab, or in the tab you're on.</p>
           <p><span class="key">Alt</span> + <span class="key">Q</span> turns Quiet mode on or off.</p>
+          <p><span class="key">/</span> jumps to search (for everyone).</p>
           <p class="muted">Quiet mode is for sharing your screen: it shows only Home, centered like a simple page of links, with no header, sidebar or Pagemarks name, and the browser tab just says “Links”. It stays on in this browser until you turn it off.</p>
           <label class="check"><input type="checkbox" id="quiet-toggle"> Quiet mode in this browser</label>
         </section>
@@ -390,7 +409,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=171" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=172" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -717,6 +736,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=171"></script>
+  <script type="module" src="app.js?v=172"></script>
 </body>
 </html>
