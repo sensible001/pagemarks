@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=168";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=168";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=169";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=169";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -3262,7 +3262,7 @@ function renderLibrarian() {
   renderLibWelcome(st);
   $("#librarian-section").hidden = !st;
   if (!st) return;
-  // How many visits are left is set in italics, so it stands out from the news above it
+  // How many visits are left is set in bold, so it stands out from the news above it
   $("#lib-status").replaceChildren(...st.lines.map((t) => el("span", { class: "lib-line" + (/Librarian visit/.test(t) ? " lib-left" : ""), text: t })));
   $("#btn-ask-librarian").hidden = !st.canAsk;
   $("#btn-ask-librarian").textContent = st.label;
@@ -3492,7 +3492,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "168";
+const APP_VERSION = "169";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
