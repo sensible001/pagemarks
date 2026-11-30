@@ -1490,9 +1490,7 @@ html.mw760 .two-col > label:nth-child(2) { order: 3; }
 .list-cards .list-group { padding-bottom: 0; }
 
 /* ---------- v166: one button style in Settings ----------
-   Every button is the same height, corners and text size. A choice of one (Text size, Appearance,
-   Font) is a segmented control: the options joined in one box with the same corners, the chosen
-   one shaded. */
+   Every button is the same height, corners and text size. */
 #dlg-settings .btn:not(.icon-btn) {
   font-size: var(--set-btn, 0.86rem); padding: 0 0.8rem; min-height: 2.05rem; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
@@ -1502,28 +1500,17 @@ html.mw760 .two-col > label:nth-child(2) { order: 3; }
   border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: var(--set-btn, 0.86rem);
 }
 #dlg-settings .admin-link:hover { filter: none; border-color: var(--line-strong); background: var(--hover-soft); }
-#dlg-settings .seg {
-  display: inline-flex; flex-wrap: wrap; gap: 0; max-width: 100%;
-  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card);
-}
-#dlg-settings .seg label {
-  border: 0; border-radius: 0; border-left: 1px solid var(--line); margin: 0;
-  min-height: 2.05rem; padding: 0 0.85rem; font-size: var(--set-btn, 0.86rem); font-weight: 400; line-height: 1.2;
-  background: transparent;
-}
-#dlg-settings .seg label:first-child { border-left: 0; }
-#dlg-settings .seg label:hover { background: var(--hover-soft); border-color: var(--line); }
-#dlg-settings .seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 400; }
-#dlg-settings .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; }
-#dlg-settings .seg-wrap { row-gap: 0; margin-bottom: 0; }
-/* On a phone the Font choices still fit on one line: "Atkinson Hyperlegible" shortens to "Atkinson" */
+
+/* ---------- v167: the Display choices are radio buttons ----------
+   Text size, Appearance and Font use plain round radio buttons, laid out exactly like the Holidays
+   checkboxes below them: words with a small dot, the chosen one filled in green. */
+#dlg-settings label.check input[type="radio"] { accent-color: var(--brand); }
+/* Each heading sits close to its own choices, with clearly more space between groups */
+#dlg-settings fieldset.seg-group { margin-top: 1.15rem; }
+#dlg-settings fieldset.seg-group legend { margin-bottom: 0.3rem; }
+#dlg-settings fieldset.seg-group .hol-row label.check { margin-top: 0; }
+/* On a phone, radio choices are a short list, one per line */
 @media (max-width: 480px) {
-  #dlg-settings .seg-long { display: none; }
-  #dlg-settings .seg label { padding: 0 0.7rem; }
+  #dlg-settings .radio-row { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 }
-/* The narrowest phones: the choices stack in the same box instead of wrapping */
-@media (max-width: 345px) {
-  #dlg-settings .seg { display: flex; flex-direction: column; width: 100%; }
-  #dlg-settings .seg label { border-left: 0; border-top: 1px solid var(--line); }
-  #dlg-settings .seg label:first-child { border-top: 0; }
-}
+html.mw560 #dlg-settings .radio-row { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
