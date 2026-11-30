@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Getting started · Pagemarks</title>
-  <link rel="icon" href="/favicon.ico?v=162" sizes="any">
-  <link rel="icon" href="/favicon.svg?v=162" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=162">
+  <link rel="icon" href="/favicon.ico?v=163" sizes="any">
+  <link rel="icon" href="/favicon.svg?v=163" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=163">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +38,7 @@
     ol.steps li { margin: 0.45rem 0; }
     .key { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 0.4rem; font-size: 0.9em; background: var(--card); }
     .btnlike { display: inline-block; border: 1px solid var(--line); border-radius: 7px; padding: 0 0.45rem; background: var(--card); font-size: 0.92em; white-space: nowrap; }
+    .btnlike.gear svg { display: inline-block; vertical-align: -0.12em; }
     .btnlike.green { background: #2f6f57; border-color: #2f6f57; color: #fff; }
     ul.marks { list-style: none; }
     ul.marks li { position: relative; }
@@ -61,12 +62,12 @@
 </head>
 <body>
   <main class="page">
-    <a class="brand" href="/"><img src="/icon.svg?v=162" alt="" width="28" height="28">Pagemarks</a>
+    <a class="brand" href="/"><img src="/icon.svg?v=163" alt="" width="28" height="28">Pagemarks</a>
 
     <h1>Getting started</h1>
     <p class="updated">A 3-minute guide <button type="button" class="print" onclick="window.print()">Print this guide</button></p>
 
-    <p class="lead">Pagemarks keeps the web pages you want to come back to: recipes, articles, lessons, anything. It checks them every day, so you'll know if one stops working.</p>
+    <p class="lead">Pagemarks keeps the web pages you want to come back to: recipes, articles, lessons, anything. It checks them every day, so you'll know if one stops working. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
 
     <h2>1. Save a page</h2>
     <ol class="steps">
@@ -74,7 +75,7 @@
       <li>Paste the page's web address. Its title fills in above it; type your own if you like, or click <span class="btnlike">Look up</span> to fetch it again.</li>
       <li>Choose a folder if you like (or leave it <em>Unfiled</em> for now), then click <span class="btnlike green">Save</span>.</li>
     </ol>
-    <p><strong>Even quicker: the browser button.</strong> If you use Chrome, Edge or Firefox on a computer, open Settings (<span class="btnlike">⚙</span>) and look for <em>Browser button</em>. Once it's added, click the Pagemarks button on any page, or press <span class="key">Alt</span> + <span class="key">M</span>, then <span class="btnlike green">Save</span>.</p>
+    <p><strong>Even quicker: the browser button.</strong> If you use Chrome, Edge or Firefox on a computer, open Settings (<span class="btnlike gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 4.91 L10.09 2.59 L13.91 2.59 L14.12 4.91 L15.52 5.49 L17.30 4.00 L20.00 6.70 L18.51 8.48 L19.09 9.88 L21.41 10.09 L21.41 13.91 L19.09 14.12 L18.51 15.52 L20.00 17.30 L17.30 20.00 L15.52 18.51 L14.12 19.09 L13.91 21.41 L10.09 21.41 L9.88 19.09 L8.48 18.51 L6.70 20.00 L4.00 17.30 L5.49 15.52 L4.91 14.12 L2.59 13.91 L2.59 10.09 L4.91 9.88 L5.49 8.48 L4.00 6.70 L6.70 4.00 L8.48 5.49Z"/><circle cx="12" cy="12" r="3"/></svg></span>) and look for <em>Browser button</em>. Once it's added, click the Pagemarks button on any page, or press <span class="key">Alt</span> + <span class="key">M</span>, then <span class="btnlike green">Save</span>.</p>
 
     <h2>2. Find it again</h2>
     <ul>
@@ -112,17 +113,17 @@
     <h2 id="import">5. Bring your favorites</h2>
     <ol class="steps">
       <li>In <strong>Edge</strong>: press <span class="key">Ctrl</span> + <span class="key">Shift</span> + <span class="key">O</span>, click <span class="btnlike">⋯</span>, then <em>Export favorites</em>.<br>In <strong>Chrome</strong>: press <span class="key">Ctrl</span> + <span class="key">Shift</span> + <span class="key">O</span>, click <span class="btnlike">⋮</span>, then <em>Export bookmarks</em>.<br>In <strong>Firefox</strong>: press <span class="key">Ctrl</span> + <span class="key">Shift</span> + <span class="key">O</span>, click <em>Import and Backup</em>, then <em>Export Bookmarks to HTML</em> (not <em>Backup</em>, which makes a file only Firefox can read).</li>
-      <li>In Pagemarks, open Settings (<span class="btnlike">⚙</span>), find <em>Import favorites</em>, and choose the file you saved.</li>
+      <li>In Pagemarks, open Settings (<span class="btnlike gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 4.91 L10.09 2.59 L13.91 2.59 L14.12 4.91 L15.52 5.49 L17.30 4.00 L20.00 6.70 L18.51 8.48 L19.09 9.88 L21.41 10.09 L21.41 13.91 L19.09 14.12 L18.51 15.52 L20.00 17.30 L17.30 20.00 L15.52 18.51 L14.12 19.09 L13.91 21.41 L10.09 21.41 L9.88 19.09 L8.48 18.51 L6.70 20.00 L4.00 17.30 L5.49 15.52 L4.91 14.12 L2.59 13.91 L2.59 10.09 L4.91 9.88 L5.49 8.48 L4.00 6.70 L6.70 4.00 L8.48 5.49Z"/><circle cx="12" cy="12" r="3"/></svg></span>), find <em>Import favorites</em>, and choose the file you saved.</li>
     </ol>
     <p>Each favorite becomes a Pagemark, and any you already have are skipped. Afterwards, <em>Tidy up</em> helps you file them.</p>
 
     <h2>6. On a phone or tablet</h2>
     <p>Pagemarks works in your phone's web browser. To open it like an app: on an <strong>iPhone</strong>, in Safari, tap Share, then <em>Add to Home Screen</em>. On <strong>Android</strong>, in Chrome, tap <span class="btnlike">⋮</span>, then <em>Add to Home screen</em>.</p>
-    <p><strong>Save from any app.</strong> On Android, once Pagemarks is on your Home screen, it appears in every app's <em>Share</em> menu. On an iPhone, a small Shortcut adds it there. Settings (<span class="btnlike">⚙</span>) → <em>Save from your phone</em> shows how, step by step.</p>
+    <p><strong>Save from any app.</strong> On Android, once Pagemarks is on your Home screen, it appears in every app's <em>Share</em> menu. On an iPhone, a small Shortcut adds it there. Settings (<span class="btnlike gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 4.91 L10.09 2.59 L13.91 2.59 L14.12 4.91 L15.52 5.49 L17.30 4.00 L20.00 6.70 L18.51 8.48 L19.09 9.88 L21.41 10.09 L21.41 13.91 L19.09 14.12 L18.51 15.52 L20.00 17.30 L17.30 20.00 L15.52 18.51 L14.12 19.09 L13.91 21.41 L10.09 21.41 L9.88 19.09 L8.48 18.51 L6.70 20.00 L4.00 17.30 L5.49 15.52 L4.91 14.12 L2.59 13.91 L2.59 10.09 L4.91 9.88 L5.49 8.48 L4.00 6.70 L6.70 4.00 L8.48 5.49Z"/><circle cx="12" cy="12" r="3"/></svg></span>) → <em>Save from your phone</em> shows how, step by step.</p>
 
     <h2>Questions?</h2>
     <div class="tip">
-      <p>Ask the person who invited you. Settings (<span class="btnlike">⚙</span>) also has short explanations of everything, under <em>How Pagemarks works</em>.</p>
+      <p>Ask the person who invited you. Settings (<span class="btnlike gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 4.91 L10.09 2.59 L13.91 2.59 L14.12 4.91 L15.52 5.49 L17.30 4.00 L20.00 6.70 L18.51 8.48 L19.09 9.88 L21.41 10.09 L21.41 13.91 L19.09 14.12 L18.51 15.52 L20.00 17.30 L17.30 20.00 L15.52 18.51 L14.12 19.09 L13.91 21.41 L10.09 21.41 L9.88 19.09 L8.48 18.51 L6.70 20.00 L4.00 17.30 L5.49 15.52 L4.91 14.12 L2.59 13.91 L2.59 10.09 L4.91 9.88 L5.49 8.48 L4.00 6.70 L6.70 4.00 L8.48 5.49Z"/><circle cx="12" cy="12" r="3"/></svg></span>) also has short explanations of everything, under <em>How Pagemarks works</em>.</p>
     </div>
 
     <p>Want the details behind the link checks, safety checks, Home and the Librarian? See <a href="/how/">How Pagemarks works</a>.</p>

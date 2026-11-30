@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=162";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=162";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=163";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=163";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -781,8 +781,8 @@ function filtered() {
   else if (view.type === "later") list = list.filter((b) => b.readLater);
   else if (view.type === "unfiled") list = list.filter((b) => !b.folder);
   else if (view.type === "folder") {
-    // Only this folder's own Pagemarks; sub-folders appear as rows
-    list = list.filter((b) => b.folder === view.value);
+    // This folder's Pagemarks and its sub-folders'; each folder gets its own card
+    list = list.filter((b) => b.folder && isInside(b.folder, view.value));
   }
   else if (view.type === "tag") list = list.filter((b) => (b.tags || []).includes(view.value));
   else if (view.type === "changed") list = list.filter(driftActive);
@@ -804,8 +804,8 @@ function filtered() {
   if (sort === "az") list.sort((a, b) => (a.title || a.url).localeCompare(b.title || b.url, undefined, { sensitivity: "base", numeric: true }));
   else if (sort === "old") list.sort((a, b) => dateOf(a) - dateOf(b));
   else list.sort((a, b) => dateOf(b) - dateOf(a));
-  // Pinned Pagemarks stay at the top of their folder (sort still applies within each group)
-  if (!searchingAll && (view.type === "folder" || view.type === "unfiled")) list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  // Pinned Pagemarks stay at the top of their folder's card (sort still applies within each card)
+  if (!searchingAll) list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   return list;
 }
 
@@ -992,17 +992,17 @@ function render() {
     $("#bulk-bar").hidden = true;
     return;
   }
-  const subRows = (view.type === "folder" && !$("#search").value.trim()) ? subfolderRows(tree, view.value) : [];
-  $("#list").replaceChildren(...subRows, ...items.map(renderItem));
-  $("#empty").hidden = items.length > 0 || subRows.length > 0;
-  if (!items.length && !subRows.length) {
+  const cards = listCards(items);
+  $("#list").replaceChildren(...cards);
+  $("#empty").hidden = cards.length > 0;
+  if (!cards.length) {
     const q = $("#search").value.trim();
     const inFolder = view.type === "folder" && !q;
     $("#empty-title").textContent = q ? `Nothing matches “${q}”.` : inFolder ? "This folder is empty." : "No Pagemarks here yet.";
     $("#empty-hint").textContent = q ? "Search looks through all your Pagemarks: titles, addresses, notes, tags and folders."
       : inFolder
       ? (editing ? "Drag Pagemarks onto it in the sidebar, or tick them elsewhere and use Move to folder…" : "Click Organize to move Pagemarks here.")
-      : "Click + Add to save a Pagemark, or import your favorites under ⚙ Settings.";
+      : "Click + Add to save a Pagemark, or import your favorites in Settings.";
   }
   renderBulkBar(items);
 }
@@ -1014,27 +1014,50 @@ function folderIcon() {
   return box;
 }
 
-// Rows for the sub-folders of the open folder, shown above its Pagemarks
-function subfolderRows(tree, path) {
-  let node = tree;
-  for (const part of path.split(" / ")) { node = node.children.get(part); if (!node) return []; }
-  return [...node.children.values()]
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
-    .map((k) => {
-      // Just the number, like the sidebar; screen readers hear "18 Pagemarks"
-      const label = `${k.name}, ${k.count === 1 ? "1 Pagemark" : `${k.count} Pagemarks`}`;
-      const row = el("li", { class: "sub-row", role: "button", tabindex: "0", title: "Open " + label, "aria-label": "Open " + label },
-        folderIcon(),
-        el("span", { class: "sub-name", text: k.name }),
-        el("span", { class: "count", "aria-hidden": "true", text: String(k.count) }),
-        el("span", { class: "sub-arrow", "aria-hidden": "true", text: "›" })
-      );
-      const open = () => { expanded.add(path); saveExpanded(); setView({ type: "folder", value: k.path }); };
-      row.addEventListener("click", open);
-      row.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
-      if (editing) makeDropTarget(row, k.path);
-      return row;
-    });
+// Folders in reading order: Unfiled first, then A–Z, each folder followed by its sub-folders
+function cmpPath(a, b) {
+  if (a === b) return 0;
+  if (a === "") return -1;
+  if (b === "") return 1;
+  const A = a.split(" / "), B = b.split(" / ");
+  for (let i = 0; i < Math.min(A.length, B.length); i++) {
+    const c = A[i].localeCompare(B[i], undefined, { sensitivity: "base", numeric: true });
+    if (c) return c;
+  }
+  return A.length - B.length;
+}
+
+// Every list (a folder, All Pagemarks, Read later, a tag, search results, link health) shows its
+// Pagemarks grouped by folder, one card per folder like Home's, in a single column.
+// In a folder, its sub-folders follow as cards of their own. In Organize, empty sub-folders show
+// too, as places to drag Pagemarks.
+function listCards(items) {
+  const inFolder = view.type === "folder" && !$("#search").value.trim();
+  const groups = new Map();
+  if (inFolder && editing) {
+    groups.set(view.value, []);
+    for (const p of allFolderPaths()) if (isInside(p, view.value)) groups.set(p, []);
+  }
+  for (const b of items) {
+    const g = b.folder || "";
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(b);
+  }
+  return [...groups.keys()].sort(cmpPath).map((g) => {
+    const list = groups.get(g);
+    const current = inFolder && g === view.value;
+    const parts = g ? g.split(" / ") : ["Unfiled"];
+    const heading = el("h3", { class: "home-group-title", title: g || "Unfiled" }, folderIcon(),
+      el("span", { class: "hg-name" },
+        parts.length > 1 ? el("span", { class: "hg-parent", text: parts.slice(0, -1).join(" / ") + " / " }) : null,
+        parts[parts.length - 1]));
+    if (!current) heading.addEventListener("click", () => setView(g ? { type: "folder", value: g } : { type: "unfiled", value: null }));
+    const body = list.length ? el("ul", { class: "bm-list" }, ...list.map(renderItem))
+      : el("p", { class: "home-hint", text: "Empty. Drag Pagemarks here, or onto this folder in the sidebar." });
+    const card = el("section", { class: "home-group list-group" + (current ? "" : " linked") }, heading, body);
+    if (editing && g) makeDropTarget(card, g);
+    return card;
+  });
 }
 
 function linkBadge(b) {
@@ -1080,10 +1103,7 @@ function renderItem(b) {
   meta.append(host);
   // When it was saved: a detail for Organize, not for everyday browsing
   meta.append(el("span", { class: "edit-only", text: " · Saved " + fmtDate(dateOf(b)) }));
-  if (b.folder) {
-    meta.append(" · ");
-    meta.append(el("span", { class: "folder-label", text: b.folder }));
-  }
+  // The folder isn't repeated here: each list card's heading already names it
 
   const body = el("div", { class: "bm-body" }, titleLine, meta);
 
@@ -3175,7 +3195,7 @@ function dismissGuideWelcome() {
 $("#guide-welcome-read").addEventListener("click", dismissGuideWelcome);
 $("#guide-welcome-no").addEventListener("click", () => {
   dismissGuideWelcome();
-  toast("You'll always find the guide at the top of Settings (⚙).");
+  toast("You'll always find the guide at the top of Settings.");
 });
 function libWelcomeDismissed() { try { return localStorage.getItem(libWelcomeKey()) === "done"; } catch { return false; } }
 function renderLibWelcome(st) {
@@ -3432,7 +3452,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "162";
+const APP_VERSION = "163";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

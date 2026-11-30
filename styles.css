@@ -1423,3 +1423,38 @@ html[data-theme="dark"] .fav:has(img) { background: #d8d2c5; }
 /* The Font choices take two lines: keep the lines close, and the usual space below the group */
 .seg-wrap { row-gap: 0.45rem; margin-bottom: 0.95rem; }
 .seg-wrap label { margin-bottom: 0; }
+
+/* ---------- v163: lists as folder cards, one column ----------
+   Every list shows its Pagemarks grouped by folder, in cards like Home's, stacked in one column.
+   Inside a card, Pagemarks are rows divided by thin lines instead of boxes of their own. */
+.list-cards { display: block; }
+.list-group { margin: 0 0 1rem; padding: 0.85rem 0.6rem 0.35rem; }
+.list-group .home-group-title { margin-bottom: 0; }
+.list-group .bm-list { gap: 0; }
+.list-group .bm {
+  background: transparent; border: 0; border-radius: 0;
+  border-top: 1px solid var(--line); padding: 0.85rem 0.5rem;
+}
+.list-group .bm:first-child { border-top: 0; }
+.list-group .bm:hover { border-color: var(--line); background: var(--hover-soft); }
+.list-group .bm.picked { background: var(--picked); }
+.list-group .bm.pinned { border-color: var(--line); }
+.list-group .home-hint { margin: 0.6rem 0.5rem 0.55rem; }
+/* A card you can drag Pagemarks onto (Organize) */
+.list-group.drop-over { border-color: var(--accent); }
+
+/* ---------- v163: header buttons and the line-drawn gear ---------- */
+.icon-btn svg { display: block; width: 19px; height: 19px; }
+@media (max-width: 760px) {
+  .topbar-main > .btn { height: 2rem; padding: 0 0.65rem; font-size: 0.92rem; }
+  .topbar-main > .icon-btn { width: 2rem; padding: 0; }
+  .topbar-main > .icon-btn svg { width: 17px; height: 17px; }
+}
+html.mw760 .topbar-main > .btn { height: 2rem; padding: 0 0.65rem; font-size: 0.92rem; }
+html.mw760 .topbar-main > .icon-btn { width: 2rem; padding: 0; }
+html.mw760 .topbar-main > .icon-btn svg { width: 17px; height: 17px; }
+/* Rows line up with the card's heading rule; no shading on hover (the title underlines instead) */
+.list-cards .list-group .bm { margin: 0 0.4rem; padding: 0.85rem 0 0.7rem; }
+.list-group .bm:hover { background: transparent; }
+.list-cards .list-group .bm.picked { margin: 0; padding: 0.85rem 0.4rem 0.7rem; border-radius: 8px; }
+.list-group .bm.picked + .bm { border-top-color: transparent; }

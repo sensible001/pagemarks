@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=162" sizes="any">
-  <link rel="icon" href="favicon.svg?v=162" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=162">
+  <link rel="icon" href="favicon.ico?v=163" sizes="any">
+  <link rel="icon" href="favicon.svg?v=163" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=163">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=162">
+  <link rel="manifest" href="manifest.webmanifest?v=163">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=162">
+  <link rel="stylesheet" href="styles.css?v=163">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -57,7 +57,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=162", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=163", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -77,9 +77,9 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=162" alt="" class="welcome-icon">
+      <img src="icon.svg?v=163" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
-      <p class="muted">A private, invitation-only app for saving and organizing web pages.</p>
+      <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
       <p id="signin-error" class="error" hidden></p>
       <p class="signin-foot"><a href="/privacy/">Privacy policy</a></p>
@@ -125,7 +125,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=162" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=163" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -134,7 +134,7 @@
           </div>
           <button id="btn-add" class="btn primary">+ Add</button>
           <button id="btn-editmode" class="btn" title="Organize: move, rename, delete">Organize</button>
-          <button id="btn-settings" class="btn icon-btn" title="Settings" aria-label="Settings">⚙</button>
+          <button id="btn-settings" class="btn icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 4.91 L10.09 2.59 L13.91 2.59 L14.12 4.91 L15.52 5.49 L17.30 4.00 L20.00 6.70 L18.51 8.48 L19.09 9.88 L21.41 10.09 L21.41 13.91 L19.09 14.12 L18.51 15.52 L20.00 17.30 L17.30 20.00 L15.52 18.51 L14.12 19.09 L13.91 21.41 L10.09 21.41 L9.88 19.09 L8.48 18.51 L6.70 20.00 L4.00 17.30 L5.49 15.52 L4.91 14.12 L2.59 13.91 L2.59 10.09 L4.91 9.88 L5.49 8.48 L4.00 6.70 L6.70 4.00 L8.48 5.49Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
       </div>
     </header>
@@ -204,7 +204,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=162" alt="" width="36" height="36">
+          <img src="icon.svg?v=163" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -213,7 +213,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=162" alt="" width="36" height="36">
+          <img src="icon.svg?v=163" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -222,7 +222,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=162" alt="" width="36" height="36">
+          <img src="favicon.svg?v=163" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -264,10 +264,10 @@
           </div>
         </div>
         <div id="home" class="home" hidden></div>
-        <ul id="list" class="bm-list"></ul>
+        <div id="list" class="list-cards"></div>
         <div id="empty" class="empty" hidden>
           <p id="empty-title">No Pagemarks here yet.</p>
-          <p class="muted" id="empty-hint">Click <strong>+ Add</strong> to save a Pagemark, or import your favorites under ⚙ Settings.</p>
+          <p class="muted" id="empty-hint">Click <strong>+ Add</strong> to save a Pagemark, or import your favorites in Settings.</p>
         </div>
       </main>
     </div>
@@ -387,7 +387,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=162" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=163" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -713,6 +713,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=162"></script>
+  <script type="module" src="app.js?v=163"></script>
 </body>
 </html>
