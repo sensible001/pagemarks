@@ -1530,3 +1530,5 @@ html.mw560 #dlg-settings .help-links .dot-sep { display: none; }
 .lib-line.lib-left { font-weight: 700; }
 /* Under Download a copy: what each file is for */
 #dlg-settings .export-note { margin: 0.1rem 0 0; }
+/* v171: "Either one uses one visit." under the Librarian's choice heading */
+.dlg-libchoice .lib-choice-note { margin: -0.4rem 0 0.9rem; font-size: 0.92rem; }

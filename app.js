@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=170";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=170";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=171";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=171";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -611,7 +611,7 @@ function saveExtraFolders(list) {
   extraFolders = [...new Set(list)].sort((a, b) => a.localeCompare(b));
   render();
   // Note when each folder appeared (created, renamed or moved), so the Librarian's whole-library
-  // review leaves folders you've just arranged alone for 30 days
+  // review leaves folders you've just arranged alone for 7 days
   const touched = {};
   for (const p of extraFolders) if (!before.has(p)) touched[p] = serverTimestamp();
   const data = { paths: extraFolders, updatedAt: serverTimestamp() };
@@ -3299,7 +3299,9 @@ async function askLibrarian() {
   const dlg = $("#dlg-libchoice");
   $("#libc-unfiled").disabled = !n;
   $("#libc-unfiled-text").textContent = n
-    ? (n === 1 ? "Suggests a folder for your Unfiled Pagemark." : `Suggests a folder for each of your ${n.toLocaleString()} Unfiled Pagemarks.`) + " Your folders are left as they are."
+    ? (n === 1 ? "A folder for your Unfiled Pagemark."
+      : n > 2000 ? `A folder for 2,000 of your ${n.toLocaleString()} Unfiled Pagemarks (2,000 at a time).`
+      : `A folder for each of your ${n.toLocaleString()} Unfiled Pagemarks, up to 2,000 at a time.`) + " Best after an import. Your folders are left as they are."
     : "Nothing to do: every Unfiled Pagemark already has a suggestion, or there are none.";
   $("#libc-library").disabled = !pagemarks.some((b) => b.folder);
   const choice = await new Promise((resolve) => {
@@ -3318,7 +3320,7 @@ async function askLibraryReview() {
   const replacing = reviewOpen() && lrLeft().length;
   const ok = await ask({
     title: librarian.left === 1 ? "Use your last Librarian visit?" : "Use a Librarian visit?",
-    text: `The Librarian will look over your whole library (${plural(total, "Pagemark")} in ${plural(folderCount, "folder")}) and suggest folders to merge or rename, Pagemarks that seem misplaced, and folders for your Unfiled ones. Anything you've moved or arranged in the last 30 days is left alone. ` +
+    text: `The Librarian will look over your whole library (${plural(total, "Pagemark")} in ${plural(folderCount, "folder")}) and suggest folders to merge or rename, Pagemarks that seem misplaced, and folders for your Unfiled ones (up to 300). Pagemarks you've moved, and folders you've created, renamed or moved, in the last 7 days are left alone. ` +
       (librarian.left === 1 ? "This uses your last Librarian visit.\n\n" : `This uses 1 of your ${librarian.left} Librarian visits.\n\n`) +
       "Titles, web addresses and folder names are sent to an AI service, which doesn't use them to train its AI. The review is usually ready within an hour, often sooner. Nothing changes until you accept it, and you can undo the whole review." +
       (replacing ? "\n\nThis replaces the review you haven't finished." : ""),
@@ -3492,7 +3494,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "170";
+const APP_VERSION = "171";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

@@ -138,12 +138,15 @@ async function serve(ref) {
 // ---------------------------------------------------------------------------
 // Whole-library review
 // Conservative by design: the person organized these by hand.
-//  - Pagemarks they moved in the last 30 days are never moved again.
-//  - Folders they created, renamed or moved in the last 30 days are never merged or renamed,
-//    and their Pagemarks stay put. (Both still count when judging the library as a whole.)
+//  - Pagemarks they moved in the last 7 days are never moved again.
+//  - Folders they created, renamed or moved in the last 7 days are never merged or renamed.
+//    (Their Pagemarks can still be suggested elsewhere unless the person moved those too:
+//    renaming a parent folder shouldn't freeze everything inside it.)
+//  - A week covers a session of tidying; after that, a second opinion is fair, and nothing
+//    changes until the person accepts it anyway.
 //  - A capped number of suggestions, strongest first, each with a one-line reason.
 // ---------------------------------------------------------------------------
-const PROTECT_MS = 30 * 24 * 3600 * 1000;
+const PROTECT_MS = 7 * 24 * 3600 * 1000;
 const MAX_FILED = 1500;        // filed Pagemarks shown to the AI (most recently saved first)
 const MAX_UNFILED = 300;       // Unfiled Pagemarks filed in the same review
 const MAX_FOLDER_CHANGES = 10;
@@ -159,8 +162,8 @@ You may suggest:
 - file: a folder for each Unfiled page, preferring existing folders.
 
 Rules:
-- Folders marked [recent] were changed by the person in the last 30 days: never merge or rename them, and never move their pages elsewhere. You may move or file pages into them.
-- Pages marked [recent] were moved by the person in the last 30 days: never move them.
+- Folders marked [recent] were changed by the person in the last 7 days: never merge or rename them. You may move or file pages into them.
+- Pages marked [recent] were moved by the person in the last 7 days: never move them.
 - Use folder names exactly as they will be AFTER your merges and renames. Keep the person's style; at most two levels for new folders.
 - Avoid catch-alls such as "Misc" or "Other".
 - Give each merge, rename and move a short plain reason, under 15 words.
@@ -184,7 +187,7 @@ async function reviewLibrary(ref, uid) {
   for (const p of (metaData.paths || [])) folders.add(p);
   // A folder counts as recent if it, or a folder it sits inside, was changed lately
   const recentFolder = (p) => Object.entries(touched).some(([t, at]) => now - millis(at) < PROTECT_MS && (p === t || p.startsWith(t + " / ")));
-  const recentPage = (b) => now - millis(b.folderMovedAt) < PROTECT_MS || (b.folder && recentFolder(b.folder));
+  const recentPage = (b) => now - millis(b.folderMovedAt) < PROTECT_MS;
 
   const counts = new Map();
   for (const b of all) if (b.folder) counts.set(b.folder, (counts.get(b.folder) || 0) + 1);

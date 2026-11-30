@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=170" sizes="any">
-  <link rel="icon" href="favicon.svg?v=170" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=170">
+  <link rel="icon" href="favicon.ico?v=171" sizes="any">
+  <link rel="icon" href="favicon.svg?v=171" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=171">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=170">
+  <link rel="manifest" href="manifest.webmanifest?v=171">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=170">
+  <link rel="stylesheet" href="styles.css?v=171">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=170", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=171", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=170" alt="" class="welcome-icon">
+      <img src="icon.svg?v=171" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=170" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=171" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -207,7 +207,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=170" alt="" width="36" height="36">
+          <img src="icon.svg?v=171" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -216,7 +216,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=170" alt="" width="36" height="36">
+          <img src="icon.svg?v=171" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -225,7 +225,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=170" alt="" width="36" height="36">
+          <img src="favicon.svg?v=171" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -390,7 +390,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=170" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=171" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -445,14 +445,15 @@
   <dialog id="dlg-libchoice" class="dlg-confirm dlg-libchoice">
     <form method="dialog">
       <h2>What should the Librarian do?</h2>
+      <p class="muted lib-choice-note">Either one uses one visit.</p>
       <div class="lib-choices">
         <button value="unfiled" id="libc-unfiled" class="lib-choice">
           <strong>File my Unfiled Pagemarks</strong>
-          <span id="libc-unfiled-text">Suggests a folder for each Pagemark that has none. Your folders are left as they are.</span>
+          <span id="libc-unfiled-text">A folder for each Pagemark that has none, up to 2,000 at a time. Best after an import. Your folders are left as they are.</span>
         </button>
         <button value="library" id="libc-library" class="lib-choice">
           <strong>Review my whole library</strong>
-          <span>Looks over everything: folders to merge or rename, Pagemarks that seem misplaced, and your Unfiled ones too. Anything you've moved in the last 30 days is left alone.</span>
+          <span>Everything above (up to 300 Unfiled), plus folders to merge or rename and Pagemarks that seem misplaced. Anything you've moved in the last 7 days is left alone.</span>
         </button>
       </div>
       <div class="dlg-actions">
@@ -619,7 +620,7 @@
 
       <section id="librarian-section" hidden>
         <h3>The Librarian</h3>
-        <p class="muted">Suggests folders for your Pagemarks, with the help of AI. Nothing changes until you accept it. <em class="lib-bill">Named in memory of Bill, a reference librarian and friend, whose idea of checking for broken links helped start Pagemarks.</em></p>
+        <p class="muted">Suggests folders for your Unfiled Pagemarks, or reviews your whole library for folders to merge or rename and Pagemarks that seem misplaced, with the help of AI. Nothing changes until you accept it. <em class="lib-bill">Named in memory of Bill, a reference librarian and friend, whose idea of checking for broken links helped start Pagemarks.</em></p>
         <p id="lib-status" class="lib-status"></p>
         <p class="row"><button type="button" id="btn-ask-librarian" class="btn small primary">Ask the Librarian</button>
           <button type="button" id="btn-open-libreview" class="btn small" hidden>Open the review</button></p>
@@ -716,6 +717,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=170"></script>
+  <script type="module" src="app.js?v=171"></script>
 </body>
 </html>
