@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=167";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=167";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=168";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=168";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -3179,12 +3179,14 @@ function librarianState() {
     lines.push("The Librarian is looking through your Pagemarks. Suggestions are usually ready within an hour, often sooner. You can keep using Pagemarks or close it.");
   } else if (status === "done") {
     const made = librarian.made || 0;
+    // When it last visited, so you can tell whether it's time to ask again
+    const when = librarian.finishedAt && librarian.finishedAt.toDate ? "On " + fmtDate(librarian.finishedAt.toDate()) + ", the" : "The";
     if (librarian.lastMode === "library") lines.push(made
-      ? `The Librarian reviewed your library and made ${plural(made, "suggestion")}.` + (reviewOpen() ? " They're waiting in The Librarian's review." : "")
-      : "The Librarian reviewed your library and found nothing that clearly needs changing.");
+      ? `${when} Librarian reviewed your library and made ${plural(made, "suggestion")}.` + (reviewOpen() ? " They're waiting in The Librarian's review." : "")
+      : `${when} Librarian reviewed your library and found nothing that clearly needs changing.`);
     else lines.push(made
-      ? `The Librarian made suggestions for ${plural(made, "Pagemark")}. They're waiting in Tidy up.`
-      : "The Librarian didn't find any Pagemarks that needed a folder.");
+      ? `${when} Librarian made suggestions for ${plural(made, "Pagemark")}.` + (librarianReady() ? " They're waiting in Tidy up." : "")
+      : `${when} Librarian didn't find any Pagemarks that needed a folder.`);
     const more = unsuggestedCount();
     if (more) lines.push(`${plural(more, "Unfiled Pagemark")} ${more === 1 ? "has" : "have"} no suggestion yet.`);
   } else if (status === "error") {
@@ -3195,8 +3197,7 @@ function librarianState() {
     else lines.push("You've used all your Librarian visits.");
   }
   const canAsk = !busy && left > 0 && (unsuggestedCount() > 0 || pagemarks.some((b) => b.folder));
-  const again = status === "done" && (librarian.made || 0) > 0;
-  return { lines, canAsk, label: again ? "Ask the Librarian again" : "Ask the Librarian" };
+  return { lines, canAsk, label: "Ask the Librarian" };
 }
 
 const librarianReady = () => pagemarks.filter((b) => !b.folder && b.suggestedFolder && b.suggestedBy === "librarian").length;
@@ -3261,7 +3262,8 @@ function renderLibrarian() {
   renderLibWelcome(st);
   $("#librarian-section").hidden = !st;
   if (!st) return;
-  $("#lib-status").replaceChildren(...st.lines.map((t) => el("span", { class: "lib-line", text: t })));
+  // How many visits are left is set in italics, so it stands out from the news above it
+  $("#lib-status").replaceChildren(...st.lines.map((t) => el("span", { class: "lib-line" + (/Librarian visit/.test(t) ? " lib-left" : ""), text: t })));
   $("#btn-ask-librarian").hidden = !st.canAsk;
   $("#btn-ask-librarian").textContent = st.label;
   $("#btn-open-libreview").hidden = !reviewOpen();
@@ -3490,7 +3492,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "167";
+const APP_VERSION = "168";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

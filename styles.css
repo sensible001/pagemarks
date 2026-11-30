@@ -1514,3 +1514,20 @@ html.mw760 .two-col > label:nth-child(2) { order: 3; }
   #dlg-settings .radio-row { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 }
 html.mw560 #dlg-settings .radio-row { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+
+/* ---------- v168: Settings details ---------- */
+/* Help: the links separated by quiet middle dots */
+#dlg-settings .help-links { gap: 0.35rem 0.4rem; align-items: baseline; }
+/* On a phone the links don't fit on one line: list them one per line instead, no dots */
+@media (max-width: 560px) {
+  #dlg-settings .help-links { flex-direction: column; gap: 0.45rem; }
+  #dlg-settings .help-links .dot-sep { display: none; }
+}
+html.mw560 #dlg-settings .help-links { flex-direction: column; gap: 0.45rem; }
+html.mw560 #dlg-settings .help-links .dot-sep { display: none; }
+#dlg-settings .help-links .dot-sep { color: var(--muted); }
+/* The Librarian: the visits left in italics; the line in memory of Bill */
+.lib-line.lib-left { font-style: italic; }
+#dlg-settings .lib-bill { margin-top: -0.35rem; }
+/* Under Download a copy: what each file is for */
+#dlg-settings .export-note { margin: 0.1rem 0 0; }
