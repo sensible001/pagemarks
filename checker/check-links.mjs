@@ -86,6 +86,35 @@ function looksLikeBotProtection(r) {
   return /just a moment|checking your browser|verify you are human|are you a robot|captcha|cf-chl|challenge-platform|attention required|enable javascript and cookies|access denied|perimeterx|px-captcha|datadome|incapsula|request unsuccessful|bot detection|unusual traffic/.test(body);
 }
 
+// Trouble before the site answered: [pattern, what it proves, plain words for the app]
+//  broken  the website doesn't exist at all
+//  cert    the security certificate is wrong for this address, so browsers warn people too
+//  weak    the site refused the checker's connection; it may still open for people
+//  unknown passing trouble (a timeout, a dropped connection): not proof of anything
+const NET_ERRORS = [
+  [/ENOTFOUND/, "broken", "the website's address doesn't exist"],
+  [/ALTNAME|HOSTNAME_MISMATCH/, "cert", "the site's security certificate doesn't cover this address"],
+  [/CERT_HAS_EXPIRED/, "cert", "the site's security certificate has expired"],
+  [/CERT_NOT_YET_VALID/, "cert", "the site's security certificate isn't valid yet"],
+  [/SELF_SIGNED|CERT_UNTRUSTED|CERT_REJECTED|CERT_REVOKED/, "cert", "the site's security certificate isn't trusted"],
+  // A missing middle certificate: browsers usually fill it in themselves, so people rarely see a warning
+  [/UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT/, "unknown", "the site's certificate setup is incomplete"],
+  [/ECONNREFUSED/, "weak", "the site refused the connection"],
+  [/ECONNRESET|EPIPE|UND_ERR_SOCKET/, "unknown", "the site closed the connection"],
+  [/AbortError|TimeoutError|ETIMEDOUT|TIMEOUT/i, "unknown", "the site didn't answer in time"],
+  [/EAI_AGAIN/, "unknown", "the address couldn't be looked up just then"],
+];
+
+// The same address with or without "www.", for a certificate that covers only one of them
+function otherWww(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return "";
+    u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : "www." + u.hostname;
+    return u.href;
+  } catch { return ""; }
+}
+
 // ok | moved | broken | unknown
 async function check(url) {
   let r = await request(url, "HEAD");
@@ -94,19 +123,23 @@ async function check(url) {
     r = await request(url, "GET");
   }
   if (r.code === 0) {
-    const dead = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|CERT|ERR_TLS|UNABLE_TO_VERIFY/i.test(r.error || "");
-    return { status: dead ? "broken" : "unknown", code: 0, finalUrl: "", reason: r.error || "no response" };
+    const [kind, reason] = (NET_ERRORS.find(([re]) => re.test(r.error || "")) || [null, "unknown", "the site didn't answer"]).slice(1);
+    // "cert": people see a browser warning too, so it counts as broken, with its own word in the app.
+    // "weak": broken for the checker, but a person who can open it may say "It works".
+    return { status: kind === "unknown" ? "unknown" : "broken", code: 0, finalUrl: "", reason,
+      ...(kind === "cert" ? { cert: true } : {}), ...(kind === "weak" ? { weak: true } : {}) };
   }
   if (r.code >= 200 && r.code < 300) {
     const moved = !sameishPlace(url, r.finalUrl);
     return { status: moved ? "moved" : "ok", code: r.code, finalUrl: moved ? r.finalUrl : "", reason: "" };
   }
   if (r.code === 404 || r.code === 410 || r.code >= 500) {
-    return { status: "broken", code: r.code, finalUrl: "", reason: "HTTP " + r.code };
+    const reason = r.code === 404 ? "the page wasn't found (404)" : r.code === 410 ? "the page was removed (410)" : `the site had a server error (${r.code})`;
+    return { status: "broken", code: r.code, finalUrl: "", reason };
   }
   // 403: either bot protection (page works for people) or a real refusal (page is closed to everyone)
   if (r.code === 403 && !looksLikeBotProtection(r)) {
-    return { status: "broken", code: 403, finalUrl: "", reason: "HTTP 403, access refused" };
+    return { status: "broken", code: 403, finalUrl: "", reason: "the site refused access (403)" };
   }
   // 401 (sign-in needed), 429 (too many requests), bot screens and others: not proof the page is gone.
   const why = r.code === 401 ? "needs sign-in" : r.code === 429 ? "site asked us to slow down" : r.code === 403 ? "site blocks automated checks" : "HTTP " + r.code;
@@ -413,6 +446,7 @@ const docs = snap.docs.filter((d) => {
 console.log(`Checking ${docs.length} Pagemarks…`);
 
 const totals = { ok: 0, moved: 0, broken: 0, unknown: 0, skipped: 0 };
+const certTotals = { total: 0, alt: 0 };
 let index = 0;
 let saved = 0;
 
@@ -432,7 +466,7 @@ async function worker() {
     // Refused (403) or a server error, but a real browser opened it normally this week:
     // the site only turns away automated checks, so don't call it broken.
     const br = prev.browser;
-    if (shown === "broken" && (result.code === 403 || result.code >= 500) && br?.title
+    if (shown === "broken" && (result.code === 403 || result.code >= 500 || result.weak) && br?.title
         && Date.now() - millis(br.at) < 9 * 24 * 3600 * 1000 && !NOT_FOUND.test(br.title) && !GATE.test(br.title)) {
       shown = "unknown"; result.reason = "site blocks automated checks";
     }
@@ -455,9 +489,23 @@ async function worker() {
       reg: safety.reg,
       scan: safety.scan,
       drift: safety.drift,
-      browser: prev.browser || null
+      browser: prev.browser || null,
+      cert: !!result.cert && shown === "broken",
+      weak: !!result.weak && shown === "broken",
+      alt: ""
     };
-    if ((shown === "broken" || safety.risk) && !link.archiveUrl) link.archiveUrl = await waybackCopy(url);
+    // A certificate that covers only "www." (or only the bare name): does the other form work?
+    // If it does, the app offers to switch to it in one click.
+    if (link.cert) {
+      const other = otherWww(url);
+      if (other) {
+        const r2 = await check(other);
+        if (r2.status === "ok" || (r2.status === "moved" && sameishPlace(other, r2.finalUrl))) link.alt = other;
+      }
+      certTotals.total++;
+      if (link.alt) certTotals.alt++;
+    }
+    if (((shown === "broken" && !link.cert) || safety.risk) && !link.archiveUrl) link.archiveUrl = await waybackCopy(url);
     // Not secure (http): does the secure (https) version of the same page work?
     // "yes" or "no" when it's clear; "" when the site turned the checker away, so the app asks you instead.
     if (/^http:\/\//i.test(url)) {
@@ -470,12 +518,12 @@ async function worker() {
     // Save only when something changed (or once a week to refresh "last checked"), to keep database use low
     const lastChecked = prev.checkedAt && prev.checkedAt.toMillis ? prev.checkedAt.toMillis() : 0;
     const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-    const changed = ["status", "code", "finalUrl", "reason", "fails", "archiveUrl", "https"].some((k) => (prev[k] ?? "") !== (link[k] ?? ""))
+    const changed = ["status", "code", "finalUrl", "reason", "fails", "archiveUrl", "https", "cert", "weak", "alt"].some((k) => (prev[k] ?? "") !== (link[k] ?? ""))
       || !same(prev.risk, link.risk) || !same(prev.reg, link.reg) || !same(prev.scan, link.scan) || !same(prev.drift, link.drift);
     // "It works" (confirmed by a person) only stands while the checker can't tell.
     // Clear evidence that the page is gone or has moved cancels it.
     // (A refusal or server error isn't clear evidence: sites often turn checkers away.)
-    const weak = shown === "broken" && (result.code === 403 || result.code >= 500);
+    const weak = shown === "broken" && (result.code === 403 || result.code >= 500 || !!result.weak);
     const cancelConfirm = !!data.confirmedWorking && ((shown === "broken" && !weak) || shown === "moved");
     const update = cancelConfirm ? { link, confirmedWorking: FieldValue.delete() } : { link };
     // The site's icon: saved only when it changes
@@ -495,6 +543,7 @@ async function worker() {
 
 await Promise.all(Array.from({ length: PARALLEL }, worker));
 console.log(`Saved ${saved} changes.`);
+console.log(`Security certificate warnings: ${certTotals.total} (other www form works: ${certTotals.alt}).`);
 console.log(`Done. Working: ${totals.ok}, moved: ${totals.moved}, broken: ${totals.broken}, couldn't check: ${totals.unknown}, skipped: ${totals.skipped}`);
 console.log(`May be unsafe: harmful-site list ${safetyTotals.malware}, family-safe list ${safetyTotals.adult}, new owner ${safetyTotals.newOwner}, sends elsewhere ${safetyTotals.strangeRedirect}, parked or for sale ${safetyTotals.parked}. Registry lookups: ${rdapCalls}.`);
 console.log(`Site icons: ${iconTotals.updated} updated, ${iconTotals.cleared} cleared, from ${iconCache.size} websites.`);

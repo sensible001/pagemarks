@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=176";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=176";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=178";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=178";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -790,7 +790,11 @@ const saveExpanded = () => { try { localStorage.setItem("pm-expanded", JSON.stri
 // "It works" only answers what the checker couldn't: it counts while the checker says
 // "Couldn't check" (or the site refused it or had a server error), and lasts 6 months.
 // A site that refused the checker (403) or had a server error (5xx): may still open for people
-const weakBroken = (b) => !!b.link && b.link.status === "broken" && (b.link.code === 403 || b.link.code >= 500);
+// (or refused the connection): the checker marks these "weak".
+const weakBroken = (b) => !!b.link && b.link.status === "broken" && !b.link.cert && (b.link.weak || b.link.code === 403 || b.link.code >= 500);
+// Security warning: the site's certificate is wrong for this address, so browsers warn people too.
+// It's listed with Broken, under its own word; link.alt is the other www form when that one works.
+const certWarning = (b) => !b.markedBroken && !!b.link && b.link.status === "broken" && !!b.link.cert;
 const CONFIRM_DAYS = 182;
 const confirmedOn = (b) => (b.confirmedWorking && b.confirmedWorking.toDate) ? b.confirmedWorking.toDate() : null;
 const confirmedOk = (b) => {
@@ -962,7 +966,8 @@ function renderHealthReport() {
   const n = (fn) => pagemarks.filter(fn).length;
   const ok = n((b) => linkStatus(b) === "ok" && !driftActive(b));
   const parts = [
-    ["broken", n((b) => linkStatus(b) === "broken"), "broken"],
+    ["broken", n((b) => linkStatus(b) === "broken" && !certWarning(b)), "broken"],
+    ["cert", n((b) => linkStatus(b) === "broken" && certWarning(b)), n((b) => linkStatus(b) === "broken" && certWarning(b)) === 1 ? "security warning" : "security warnings"],
     ["moved", n((b) => linkStatus(b) === "moved"), "moved"],
     ["unsafe", n((b) => linkStatus(b) === "unsafe"), "may be unsafe"],
     ["changed", n(driftActive), n(driftActive) === 1 ? "looks different" : "look different"],
@@ -982,8 +987,9 @@ function renderHealthReport() {
     const fix = parts.find((p) => p[0] !== "unknown");
     const kids = [dot, text];
     if (fix) {
-      const label = fix[0] === "broken" ? "Fix broken links ›" : fix[0] === "moved" ? "Update moved links ›" : "Review ›";
-      kids.push(el("button", { type: "button", class: "link-btn health-fix", text: label, onclick: () => { setEditing(true); setView({ type: fix[0], value: null }); } }));
+      const label = fix[0] === "broken" ? "Fix broken links ›" : fix[0] === "cert" ? "Fix security warnings ›" : fix[0] === "moved" ? "Update moved links ›" : "Review ›";
+      const to = fix[0] === "cert" ? "broken" : fix[0];   // security warnings are listed with Broken
+      kids.push(el("button", { type: "button", class: "link-btn health-fix", text: label, onclick: () => { setEditing(true); setView({ type: to, value: null }); } }));
     }
     box.replaceChildren(...kids);
   }
@@ -1173,7 +1179,7 @@ function linkBadge(b) {
   if (confirmedOk(b)) return dot("dot-ok dot-confirmed", "Working · you confirmed it on " + fmtDate(confirmedOn(b)) + " (the checker can't reach this site)");
   const when = b.link.checkedAt && b.link.checkedAt.toDate ? " · checked " + fmtDate(b.link.checkedAt.toDate()) : "";
   const why = b.link.reason ? ` (${b.link.reason})` : "";
-  return dot("dot-" + s, LINK_LABEL[s] + why + when);
+  return dot("dot-" + s, (certWarning(b) ? "Security warning" : LINK_LABEL[s]) + why + when);
 }
 
 function renderItem(b) {
@@ -1194,7 +1200,7 @@ function renderItem(b) {
   // The status dot sits in its own column, so a long title wraps beside it instead of below it
   const titleText = el("div", { class: "title-text" }, title);
   if (b.pinned) titleText.prepend(pinIcon());
-  if (s === "broken") titleText.append(el("span", { class: "pill pill-broken", text: "Broken" }));
+  if (s === "broken") titleText.append(el("span", { class: "pill pill-broken", text: certWarning(b) ? "Security warning" : "Broken" }));
   if (s === "unsafe") titleText.append(el("span", { class: "pill pill-unsafe", text: "May be unsafe" }));
   if (driftActive(b)) titleText.append(el("span", { class: "pill pill-moved", text: "Looks different" }));
   if (s === "moved") titleText.append(el("span", { class: "pill pill-moved", text: "Moved" }));
@@ -1206,7 +1212,7 @@ function renderItem(b) {
   meta.append(host);
   // What's wrong, in a quiet word after the address (Organize shows these as pills instead).
   // "Couldn't check" has no pill, so its word shows in Organize too.
-  const why = s === "broken" ? ["Broken", "why-broken"] : s === "moved" ? ["Moved", "why-moved"]
+  const why = s === "broken" ? [certWarning(b) ? "Security warning" : "Broken", "why-broken"] : s === "moved" ? ["Moved", "why-moved"]
     : driftActive(b) ? ["Looks different", "why-moved"] : s === "unknown" ? ["Couldn't check", "why-unknown"] : null;
   if (why) meta.append(el("span", { class: "meta-why " + why[1] + (s === "unknown" ? "" : " calm-only"), text: " · " + why[0] }));
   // When it was saved: a detail for Organize, not for everyday browsing
@@ -1234,14 +1240,23 @@ function renderItem(b) {
       el("button", { class: "btn small", text: "Mark as broken", onclick: () => setMarkedBroken(b, true) }), " ",
       el("button", { class: "btn small", text: "It's fine", onclick: () => setRiskOk(b) }), " ", delBtn()));
   }
-  if (s === "broken") {
+  if (s === "broken" && certWarning(b)) {
+    // The page isn't gone: browsers warn about this address. Offer the form that works.
     const fix = el("div", { class: "fix-row" },
-      el("span", { text: b.markedBroken ? "You marked this page as broken." : "This page no longer loads." }), " ", archiveLink());
+      el("span", { text: `Browsers show a security warning here: ${b.link.reason || "the site's security certificate has a problem"}.` }));
+    if (b.link.alt) fix.append(" ", el("span", { text: "This address works instead:" }), " ",
+      el("button", { class: "btn small", text: "Use " + (parseUrl(b.link.alt)?.hostname || b.link.alt), onclick: () => useAlt(b) }));
+    fix.append(" ", delBtn());
+    body.append(fix);
+  } else if (s === "broken") {
+    const reason = !b.markedBroken && b.link && b.link.reason ? `: ${b.link.reason}` : "";
+    const fix = el("div", { class: "fix-row" },
+      el("span", { text: b.markedBroken ? "You marked this page as broken." : `This page no longer loads${reason}.` }), " ", archiveLink());
     if (b.markedBroken) fix.append(" ", el("button", { class: "btn small", text: "Not broken", onclick: () => setMarkedBroken(b, false) }));
     fix.append(" ", delBtn());
     body.append(fix);
     if (!b.markedBroken && weakBroken(b)) body.append(el("div", { class: "fix-row" },
-      el("span", { text: `Some sites turn away automated checks (HTTP ${b.link.code}). If it opens for you:` }), " ",
+      el("span", { text: "Some sites turn away automated checks. If it opens for you:" }), " ",
       el("button", { class: "btn small", text: "It works", onclick: () => setConfirmed(b, true) })));
   }
   if (s === "unknown") {
@@ -1355,6 +1370,20 @@ async function useHttps(b) {
   if (!u) return;
   try {
     await updateDoc(doc(pmCol(), b.id), { url: u.href, normUrl: normalizeUrl(u.href), ...(b.link ? { link: { ...b.link, https: null } } : {}), updatedAt: serverTimestamp() });
+  } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
+}
+
+// Security warning: switch to the other www form, which the checker found works
+async function useAlt(b) {
+  const u = parseUrl(b.link.alt);
+  if (!u) return;
+  try {
+    await updateDoc(doc(pmCol(), b.id), {
+      url: u.href, normUrl: normalizeUrl(u.href),
+      link: { ...b.link, status: "ok", reason: "", fails: 0, cert: false, weak: false, alt: "" }, confirmedWorking: null,
+      updatedAt: serverTimestamp()
+    });
+    toast("Switched to " + u.hostname + ".");
   } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
 }
 
@@ -2734,12 +2763,12 @@ async function renderAiCard() {
     .filter((p) => !p.retired && !p.limited && !/over/i.test(p.tier) && !names.has(p.name) && names.add(p.name))
     .sort((a, b) => a.input - b.input || a.output - b.output);
   const tag = (t) => el("span", { class: "ai-tag", text: t });
-  $("#ai-others").replaceChildren(aiTable(["Model", "In", "Out", "Unfiled visit", "Library visit"],
+  $("#ai-others").replaceChildren(aiTable(["Model", "In", "Out", "File Unfiled", "Review library"],
     others.map((p) => [
       [aiName(p), ...(inUse.has(p.id) ? [" ", tag("In use")] : []), ...(isNew(p) ? [" ", tag("New")] : [])],
       fmtRate(p.input), fmtRate(p.output), fmtCost(aiCost(p, AI_VISITS[0])), fmtCost(aiCost(p, AI_VISITS[1])),
     ]), 1),
-    el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Visit costs are the most a visit can cost (2,000 Unfiled Pagemarks, or a whole-library review); most cost far less." }));
+    el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Visit costs are the most a visit can cost; most cost far less. Filing costs more than a review because the AI writes an answer for every Unfiled Pagemark (up to 2,000), while a review mostly reads, and writing costs five times as much." }));
   const newCount = others.filter(isNew).length;
   $("#ai-others-summary").textContent = `Other options (${others.length}${newCount ? `, ${newCount} new` : ""})`;
 
@@ -3641,7 +3670,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "176";
+const APP_VERSION = "178";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
