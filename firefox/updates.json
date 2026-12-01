@@ -33,6 +33,10 @@
         {
           "version": "1.14",
           "update_link": "https://www.pagemarks.com/firefox/pagemarks-1.14.xpi"
+        },
+        {
+          "version": "1.15",
+          "update_link": "https://www.pagemarks.com/firefox/pagemarks-1.15.xpi"
         }
       ]
     }
