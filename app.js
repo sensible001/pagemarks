@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=180";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=180";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=181";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=181";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -690,6 +690,7 @@ function startPagemarks() {
     render();
     syncFolders();
     if (barState) barSend(); else barHello();
+    homeSend();
     if (QUICK && !quickOpened) { quickOpened = true; openQuick(); }
   }, (err) => {
     console.error(err);
@@ -952,7 +953,7 @@ $("#fv-import").addEventListener("click", () => $("#file-import").click());
 $("#fv-add").addEventListener("click", () => $("#btn-add").click());
 
 function render() {
-  try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); }
+  try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); homeSend(); }
 }
 
 // The daily report: one calm line at the top of Home after each link check. It says how many
@@ -1909,6 +1910,17 @@ function renderExtSettings() {
   $("#ext-firefox-note").hidden = installed || !isFirefox();
 }
 
+// Home's order, shared with the Pagemarks button's panel so the two always match:
+// pinned folders first (in the order you pinned them), then A–Z, then Unfiled; inside a card,
+// pinned Pagemarks first, then A–Z
+function homeGroupOrder(names) {
+  const rank = (g) => { const i = homePins.indexOf(g); return i < 0 ? Infinity : i; };
+  return names.sort((a, b) => rank(a) - rank(b)
+    || (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, undefined, { sensitivity: "base" })));
+}
+const homeItemOrder = (list) => list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)
+  || (a.title || a.url).localeCompare(b.title || b.url, undefined, { sensitivity: "base", numeric: true }));
+
 function renderHome(items) {
   const box = $("#home");
   // A pinned folder shows on Home even before anything in it is starred, with a hint
@@ -1927,12 +1939,9 @@ function renderHome(items) {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(b);
   }
-  // Pinned folders first (in the order you pinned them), then A–Z, then Unfiled
-  const rank = (g) => { const i = homePins.indexOf(g); return i < 0 ? Infinity : i; };
-  const names = [...groups.keys()].sort((a, b) => rank(a) - rank(b)
-    || (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, undefined, { sensitivity: "base" })));
+  const names = homeGroupOrder([...groups.keys()]);
   const cards = names.map((g) => {
-    const list = groups.get(g).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.title || a.url).localeCompare(b.title || b.url, undefined, { sensitivity: "base", numeric: true }));
+    const list = homeItemOrder(groups.get(g));
     const parts = g ? g.split(" / ") : ["Unfiled"];
     const heading = el("h3", { class: "home-group-title", "aria-level": "2", title: g || "Unfiled" }, folderIcon(),
       el("span", { class: "hg-name" },
@@ -2069,6 +2078,29 @@ function setBarMode(mode) {
   barPost({ type: "bar-mode", mode });   // the button may first ask the browser for permission
 }
 
+// The button's panel (1.11) lists your Home. The button keeps a copy in this browser only.
+let homeSentKey = "";
+let homeSendTimer = 0;
+function homeSend() {
+  clearTimeout(homeSendTimer);
+  if (!barSupported() || !user || !pmLoaded) return;
+  homeSendTimer = setTimeout(() => {
+    const groups = new Map();
+    for (const b of pagemarks) {
+      if (!b.starred || inDeleted(b) || linkStatus(b) === "unsafe" || !/^https?:/i.test(b.url || "")) continue;
+      const g = b.folder || "";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(b);
+    }
+    const data = homeGroupOrder([...groups.keys()]).map((g) => ({
+      f: g, items: homeItemOrder(groups.get(g)).map((b) => ({ t: plainTitle(b.title) || hostOf(b.url), u: b.url })) }));
+    const key = JSON.stringify(data);
+    if (key === homeSentKey) return;
+    homeSentKey = key;
+    barPost({ type: "home-data", groups: data });
+  }, 800);
+}
+
 // Changes made on the bar (Two way). Each one describes the end result, so the same change
 // arriving twice (browser sync on two computers) does no harm.
 async function applyBarChanges(changes) {
@@ -2147,6 +2179,7 @@ window.addEventListener("message", async (e) => {
     if (barState.mode !== was) { barSentKey = ""; render(); }
     renderBarSettings();   // also puts the choice back if the browser wasn't allowed
     barSend(true);
+    homeSentKey = ""; homeSend();   // the button (re)connected: give its panel the latest Home
   } else if (m.type === "bar-changes" && user && pmLoaded) {
     // Only for this browser's own choice of Two way
     if (barState && barState.mode === "two") await applyBarChanges(m.changes);
@@ -3842,7 +3875,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "180";
+const APP_VERSION = "181";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
