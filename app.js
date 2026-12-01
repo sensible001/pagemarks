@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=190";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=190";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=191";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=191";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -107,9 +107,14 @@ function applyQuiet() {
   const t = document.getElementById("quiet-toggle");
   if (t) t.checked = on;
 }
-function setQuiet(on) {
-  try { localStorage.setItem(QUIET_KEY, on ? "on" : "off"); } catch { /* ignore */ }
+// The Pagemarks button keeps its own copy (its panel goes quiet too). Whichever was changed last wins.
+const QUIET_AT_KEY = "pm-quiet-at";
+function quietAt() { try { return Number(localStorage.getItem(QUIET_AT_KEY)) || 0; } catch { return 0; } }
+function setQuiet(on, from) {
+  const at = from && from.at ? from.at : Date.now();
+  try { localStorage.setItem(QUIET_KEY, on ? "on" : "off"); localStorage.setItem(QUIET_AT_KEY, String(at)); } catch { /* ignore */ }
   applyQuiet();
+  if (!from && typeof buttonPost === "function") { try { buttonPost({ type: "quiet", on, at }); } catch { /* no button */ } }
   if (on) {
     // Quiet mode is Home on its own: close Settings and any open dialog, leave Organize
     document.querySelectorAll("dialog[open]").forEach((d) => { try { d.close(); } catch { /* ignore */ } });
@@ -341,6 +346,7 @@ function applyPrefs() {
   for (const r of document.querySelectorAll('input[name="pref-theme"]')) r.checked = r.value === theme;
   const font = ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium";   // an older choice that's gone → Gentium Plus
   for (const r of document.querySelectorAll('input[name="pref-font"]')) r.checked = r.value === font;
+  for (const r of document.querySelectorAll('input[name="pref-spacing"]')) r.checked = r.value === (prefs.spacing === "roomy" ? "roomy" : "normal");
   for (const k of HOLIDAY_KINDS) { const c = document.getElementById("pref-" + k); if (c) c.checked = !!prefs[k]; }
   const all = document.getElementById("pref-allfaiths");
   if (all) {
@@ -365,7 +371,7 @@ async function loadPrefs() {
     const snap = await getDoc(doc(db, "users", user.uid, "meta", "prefs"));
     if (snap.exists()) {
       const d = snap.data();
-      prefs = { size: d.size, theme: d.theme, font: d.font };
+      prefs = { size: d.size, theme: d.theme, font: d.font, spacing: d.spacing };
       for (const k of HOLIDAY_KINDS) prefs[k] = !!d[k];
       if (d.christian === undefined && d.religious) prefs.christian = true;   // the earlier single "Religious" box
       storePrefsLocally();
@@ -379,6 +385,7 @@ window.addEventListener("resize", () => { if (prefs.size && prefs.size !== "stan
 document.querySelectorAll('input[name="pref-size"]').forEach((r) => r.addEventListener("change", () => setPref("size", r.value)));
 document.querySelectorAll('input[name="pref-theme"]').forEach((r) => r.addEventListener("change", () => setPref("theme", r.value)));
 document.querySelectorAll('input[name="pref-font"]').forEach((r) => r.addEventListener("change", () => setPref("font", r.value)));
+document.querySelectorAll('input[name="pref-spacing"]').forEach((r) => r.addEventListener("change", () => setPref("spacing", r.value)));
 for (const k of ["civic", "everyday", "christian", "jewish", "muslim", "hindu"]) {
   document.getElementById("pref-" + k)?.addEventListener("change", (e) => setPref(k, e.target.checked));
 }
@@ -2061,7 +2068,8 @@ function buttonSend() {
     const pages = pagemarks.filter(forButton).map((b) => ({ id: b.id, t: plainTitle(b.title) || hostOf(b.url), u: b.url, f: b.folder || "", ic: iconTries(b) }));
     const recent = [...new Set([...pagemarks].sort((a, b) => dateOf(b) - dateOf(a)).map((b) => b.folder).filter(Boolean))].slice(0, 6);
     // Your Appearance and Font, so the panels match pagemarks.com
-    const display = { theme: prefs.theme || "light", font: ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium" };
+    const display = { theme: prefs.theme || "light", font: ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium",
+                      spacing: prefs.spacing === "roomy" ? "roomy" : "normal" };
     const data = { home, pages, folders: allFolderPaths(), recent, display };
     const key = JSON.stringify(data);
     if (key === buttonSentKey) return;
@@ -2075,6 +2083,12 @@ window.addEventListener("message", (e) => {
   if (e.source !== window || !e.data || e.data.source !== "pagemarks-ext") return;
   // The button (re)connected: give it the latest
   if (e.data.type === "button-ready" || e.data.type === "bar-state") { buttonSentKey = ""; buttonSend(); }
+  // Quiet mode (1.16 and later): the button says what it has; the one changed last wins
+  const q = e.data.quiet || (e.data.type === "quiet" ? e.data : null);
+  if (e.data.type === "button-ready" || e.data.type === "quiet") {
+    if (q && typeof q.on === "boolean" && Number(q.at) > quietAt()) { if (q.on !== quietOn()) setQuiet(q.on, { at: Number(q.at) }); else try { localStorage.setItem(QUIET_AT_KEY, String(q.at)); } catch { /* ignore */ } }
+    else if (e.data.type === "button-ready" && quietAt() > (q ? Number(q.at) || 0 : 0)) buttonPost({ type: "quiet", on: quietOn(), at: quietAt() });
+  }
 });
 const buttonHello = () => { if (buttonSupported()) buttonPost({ type: "button-hello" }); };
 
@@ -3751,7 +3765,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "190";
+const APP_VERSION = "191";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
