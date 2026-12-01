@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=186";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=186";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=187";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=187";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -350,6 +350,7 @@ function applyPrefs() {
   }
   renderHoliday();
   if (typeof layoutHome === "function" && user && view && view.type === "home") { try { render(); } catch { /* ignore */ } }
+  try { buttonSend(); } catch { /* still loading: Pagemarks sends it once your library is in */ }   // the button's panels follow Appearance and Font
 }
 function storePrefsLocally() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ } }
 function setPrefs(changes) {
@@ -2029,6 +2030,16 @@ function homeTile(b) {
 // The page and the button talk through window.postMessage (the button's script on pagemarks.com).
 const buttonSupported = () => ["data-pagemarks-sync", "data-pagemarks-bar"].some((a) => document.documentElement.hasAttribute(a));
 const buttonPost = (msg) => window.postMessage({ source: "pagemarks-app", ...msg }, location.origin);
+// Site icon addresses to try, in pagemarks.com's own order (none for addresses on this computer or network)
+function iconTries(b) {
+  const site = parseUrl(b.url || "");
+  if (!site || isLocalHost(site.hostname)) return [];
+  const own = typeof b.icon === "string" && /^(https:\/\/|data:image\/)/i.test(b.icon) && b.icon.length < 2000 ? b.icon : "";
+  const reached = b.link?.status === "ok" || b.link?.status === "moved";
+  const usual = !own && (!reached || site.protocol === "http:") ? "https://" + site.host + "/favicon.ico" : "";
+  return [own || usual, GOOGLE_ICON(hostOf(b.url))].filter(Boolean);
+}
+let buttonWidth = null;   // the panel width this browser's button uses (1.14 and later tell us)
 const forButton = (b) => linkStatus(b) !== "unsafe" && /^https?:/i.test(b.url || "");   // pages that ask before opening stay out
 let buttonSentKey = "";
 let buttonSendTimer = 0;
@@ -2046,23 +2057,36 @@ function buttonSend() {
       groups.get(g).push(b);
     }
     const home = homeGroupOrder([...groups.keys()]).map((g) => ({
-      f: g, items: homeItemOrder(groups.get(g)).map((b) => ({ t: plainTitle(b.title) || hostOf(b.url), u: b.url })) }));
+      f: g, items: homeItemOrder(groups.get(g)).map((b) => ({ t: plainTitle(b.title) || hostOf(b.url), u: b.url, ic: iconTries(b) })) }));
     // The whole library (for search, and "Saved in …"), your folders, and the ones you used last
-    const pages = pagemarks.filter(forButton).map((b) => ({ id: b.id, t: plainTitle(b.title) || hostOf(b.url), u: b.url, f: b.folder || "" }));
+    const pages = pagemarks.filter(forButton).map((b) => ({ id: b.id, t: plainTitle(b.title) || hostOf(b.url), u: b.url, f: b.folder || "", ic: iconTries(b) }));
     const recent = [...new Set([...pagemarks].sort((a, b) => dateOf(b) - dateOf(a)).map((b) => b.folder).filter(Boolean))].slice(0, 6);
-    const data = { home, pages, folders: allFolderPaths(), recent };
+    // Your Appearance and Font, so the panels match pagemarks.com
+    const display = { theme: prefs.theme || "light", font: ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium" };
+    const data = { home, pages, folders: allFolderPaths(), recent, display };
     const key = JSON.stringify(data);
     if (key === buttonSentKey) return;
     buttonSentKey = key;
     buttonPost({ type: "home-data", groups: home });               // 1.11 reads this
     buttonPost({ type: "library-data", pages, folders: data.folders, recent });   // 1.12 and later
+    buttonPost({ type: "display", ...display });                                  // 1.14 and later
   }, 800);
 }
 window.addEventListener("message", (e) => {
   if (e.source !== window || !e.data || e.data.source !== "pagemarks-ext") return;
   // The button (re)connected: give it the latest
   if (e.data.type === "button-ready" || e.data.type === "bar-state") { buttonSentKey = ""; buttonSend(); }
+  if (typeof e.data.panelWidth === "string") { buttonWidth = e.data.panelWidth; renderPanelWidth(); }
 });
+// Settings → Display → Panel width: kept by the button in this browser (a laptop and a big screen may differ)
+function renderPanelWidth() {
+  const set = $("#panel-width-set");
+  set.hidden = !buttonWidth;
+  for (const r of document.querySelectorAll('input[name="pref-pwidth"]')) r.checked = r.value === buttonWidth;
+}
+for (const r of document.querySelectorAll('input[name="pref-pwidth"]')) {
+  r.addEventListener("change", () => { if (r.checked) { buttonWidth = r.value; buttonPost({ type: "panel-width", width: r.value }); } });
+}
 const buttonHello = () => { if (buttonSupported()) buttonPost({ type: "button-hello" }); };
 
 // www.pagemarks.com/#edit=<id> opens that Pagemark to edit (the panel's Edit)
@@ -3738,7 +3762,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "186";
+const APP_VERSION = "187";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
