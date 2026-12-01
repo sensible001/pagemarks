@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=189" sizes="any">
-  <link rel="icon" href="favicon.svg?v=189" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=189">
+  <link rel="icon" href="favicon.ico?v=190" sizes="any">
+  <link rel="icon" href="favicon.svg?v=190" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=190">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=189">
+  <link rel="manifest" href="manifest.webmanifest?v=190">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=189">
+  <link rel="stylesheet" href="styles.css?v=190">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=189", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=190", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=189" alt="" class="welcome-icon">
+      <img src="icon.svg?v=190" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=189" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=190" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -208,7 +208,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=189" alt="" width="36" height="36">
+          <img src="icon.svg?v=190" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -217,7 +217,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=189" alt="" width="36" height="36">
+          <img src="icon.svg?v=190" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -226,7 +226,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=189" alt="" width="36" height="36">
+          <img src="favicon.svg?v=190" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -272,7 +272,7 @@
         <div id="list" class="list-cards"></div>
         <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
         <div id="first-visit" class="first-visit" hidden>
-          <img src="icon.svg?v=189" alt="" width="44" height="44">
+          <img src="icon.svg?v=190" alt="" width="44" height="44">
           <h2>Welcome to Pagemarks</h2>
           <p class="muted">Two ways to begin. You can always do the other one later.</p>
           <div class="fv-choices">
@@ -375,7 +375,7 @@
           <h2>Notes for later</h2>
           <details class="howto"><summary>Updates</summary>
             <p>To install a new version: unzip, select all files, drag them onto the GitHub upload page, then <em>Commit changes</em>.</p>
-            <p>To see the Home card that suggests the browser button (normally hidden for you), open <em>www.pagemarks.com/#preview-card</em>.</p>
+            <p>To see the Home card that suggests the Pagemarks button (normally hidden for you), open <em>www.pagemarks.com/#preview-card</em>.</p>
             <p>To run the link check now: GitHub → Actions → Check links → Run workflow.</p>
           </details>
           <details class="howto"><summary>Testing the content rules</summary>
@@ -421,7 +421,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=189" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=190" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -632,16 +632,6 @@
             <label class="check"><input type="radio" name="pref-font" value="atkinson"> Atkinson Hyperlegible</label>
           </div>
         </fieldset>
-        <fieldset class="seg-group" id="panel-width-set" hidden>
-          <legend>Panel width <span class="muted">(the Pagemarks button, in this browser)</span></legend>
-          <div class="hol-row radio-row" role="radiogroup">
-            <label class="check"><input type="radio" name="pref-pwidth" value="narrow"> Narrow</label>
-            <label class="check"><input type="radio" name="pref-pwidth" value="regular"> Regular</label>
-            <label class="check"><input type="radio" name="pref-pwidth" value="wide"> Wide</label>
-            <label class="check"><input type="radio" name="pref-pwidth" value="wider"> Wider</label>
-            <label class="check"><input type="radio" name="pref-pwidth" value="widest"> Widest</label>
-          </div>
-        </fieldset>
         <fieldset class="seg-group">
           <legend>Holidays on Home<span id="holiday-region" class="visually-hidden"></span></legend>
           <div class="hol-row">
@@ -668,18 +658,44 @@
       </section>
 
       <section id="ext-section">
-        <h3>Save Pagemarks faster</h3>
+        <h3>The Pagemarks button</h3>
+        <p class="muted">A browser extension for Chrome, Edge and Firefox on a computer.</p>
         <details class="line-how">
-          <summary><span>Browser button: click it, or press <strong>Alt+M</strong> on any page.</span><span class="how-link">How ▸</span></summary>
-          <p class="muted">It works in Chrome, Edge, Firefox, Brave, Opera and Vivaldi on a computer. After adding it, click the puzzle-piece icon next to the address bar and pin Pagemarks (in Edge, click the eye; in Firefox, click the gear beside Pagemarks, then <em>Pin to Toolbar</em>) so the button stays in view.</p>
+          <summary><span><strong>Panel:</strong> click the button, or press <strong>Alt+M</strong>, to save the page you're on or open any Pagemark.</span><span class="how-link">How ▸</span></summary>
+          <p class="muted">After adding it, click the puzzle-piece icon next to the address bar and pin Pagemarks (in Edge, click the eye; in Firefox, click the gear beside Pagemarks, then <em>Pin to Toolbar</em>) so the button stays in view. Use <em>‹ Regular ›</em> at the bottom of the panel to make it narrower or wider.</p>
           <p class="muted">If Alt+M does nothing, set it yourself: in Chrome or Edge, open the Extensions menu and choose <em>Keyboard shortcuts</em>; in Firefox, type <em>about:addons</em> in the address bar, then click ⚙ and <em>Manage Extension Shortcuts</em>. Choose Alt+M for “Save this page as a Pagemark”.</p>
+        </details>
+        <details class="line-how">
+          <summary><span><strong>Side panel:</strong> click <em>Side panel</em> at the top of the panel to keep your Pagemarks beside you as you browse.</span><span class="how-link">How ▸</span></summary>
+          <p class="muted">Your Home and all your Pagemarks stay open beside the page you're reading. To save from it, click <em>Save this page…</em>. The first time, your browser asks to let Pagemarks see the page you're on (it may say <em>Read your browsing history</em>). Allow it once, and the side panel shows each page as you switch tabs, ready to save.</p>
+        </details>
+        <details class="line-how">
+          <summary><span><strong>Firefox tip:</strong> put the button first, and make the toolbar roomier.</span><span class="how-link">How ▸</span></summary>
+          <svg class="tb-tip" viewBox="0 0 560 96" role="img" aria-label="A browser toolbar with the Pagemarks button first, before the Back, Forward and Reload buttons">
+              <rect x="0.5" y="0.5" width="559" height="95" rx="8" style="fill:var(--paper,#f6f3ec);stroke:var(--line,#e4dfd4)"/>
+              <rect x="12" y="22" width="52" height="52" rx="8" style="fill:var(--card,#fff);stroke:var(--accent,#2f5d50);stroke-width:2"/>
+              <rect x="24" y="34" width="28" height="28" rx="6" style="fill:var(--accent,#2f5d50)"/>
+              <path d="M33 39.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z" style="fill:var(--card,#fff)"/>
+              <g style="fill:none;stroke:var(--muted,#6f6a60);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">
+                <path d="M100 48h-17m7-7-7 7 7 7"/>
+                <path d="M128 48h17m-7-7 7 7-7 7" style="stroke:var(--line,#e4dfd4)"/>
+                <path d="M181 41.5a9 9 0 1 0 2.6 6.5"/><path d="M184 38v6.5h-6.5"/>
+              </g>
+              <rect x="212" y="28" width="332" height="40" rx="8" style="fill:var(--card,#fff);stroke:var(--line,#e4dfd4)"/>
+              <text x="230" y="53.5" font-size="16" style="fill:var(--muted,#6f6a60);font-family:inherit">www.example.com</text>
+            </svg>
+          <p class="muted">Right-click an empty spot on the toolbar and choose <em>Customize Toolbar…</em> from the menu. Drag the Pagemarks button to the far left, before the Back arrow, then click <em>Done</em>. For bigger buttons with more space between them, choose <em>Touch</em> under <em>Density</em> at the bottom of that page (in newer Firefox: Settings → Appearance → Window density). Chrome and Edge keep extension buttons to the right of the address bar.</p>
         </details>
         <p id="ext-installed" class="ext-installed" hidden>✓ Installed in this browser</p>
         <p id="ext-get" class="row" hidden><a id="ext-settings-add" class="btn small" target="_blank" rel="noopener">Add to browser</a></p>
         <p id="ext-firefox-note" class="muted" hidden>Firefox will ask whether to allow pagemarks.com to install an add-on. Click <em>Continue to Installation</em>, then <em>Add</em>.</p>
         <p id="ext-soon" class="muted" hidden>Coming soon to the Chrome Web Store.</p>
+      </section>
+
+      <section id="phone-save-section">
+        <h3>Save from your phone</h3>
         <details class="line-how" id="phone-section">
-          <summary><span>From your phone: save with the <em>Share</em> button.</span><span class="how-link">How ▸</span></summary>
+          <summary><span>Use the <em>Share</em> button on Android, iPhone or iPad.</span><span class="how-link">How ▸</span></summary>
           <details class="howto">
           <summary>Android (Chrome)</summary>
           <ol>
@@ -758,6 +774,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=189"></script>
+  <script type="module" src="app.js?v=190"></script>
 </body>
 </html>

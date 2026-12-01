@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=189";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=189";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=190";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=190";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -1889,7 +1889,7 @@ $("#ext-card-close").addEventListener("click", () => {
   $("#ext-card").hidden = true;
   if (previewCard) { previewCard = false; return; }   // a preview never hides the real card
   try { localStorage.setItem("pm-ext-card", "dismissed"); } catch { /* ignore */ }
-  toast("You'll find the browser button in Settings");
+  toast("You'll find the Pagemarks button in Settings");
 });
 
 function renderExtSettings() {
@@ -2039,7 +2039,6 @@ function iconTries(b) {
   const usual = !own && (!reached || site.protocol === "http:") ? "https://" + site.host + "/favicon.ico" : "";
   return [own || usual, GOOGLE_ICON(hostOf(b.url))].filter(Boolean);
 }
-let buttonWidth = null;   // the panel width this browser's button uses (1.14 and later tell us)
 const forButton = (b) => linkStatus(b) !== "unsafe" && /^https?:/i.test(b.url || "");   // pages that ask before opening stay out
 let buttonSentKey = "";
 let buttonSendTimer = 0;
@@ -2076,17 +2075,7 @@ window.addEventListener("message", (e) => {
   if (e.source !== window || !e.data || e.data.source !== "pagemarks-ext") return;
   // The button (re)connected: give it the latest
   if (e.data.type === "button-ready" || e.data.type === "bar-state") { buttonSentKey = ""; buttonSend(); }
-  if (typeof e.data.panelWidth === "string") { buttonWidth = e.data.panelWidth; renderPanelWidth(); }
 });
-// Settings → Display → Panel width: kept by the button in this browser (a laptop and a big screen may differ)
-function renderPanelWidth() {
-  const set = $("#panel-width-set");
-  set.hidden = !buttonWidth;
-  for (const r of document.querySelectorAll('input[name="pref-pwidth"]')) r.checked = r.value === buttonWidth;
-}
-for (const r of document.querySelectorAll('input[name="pref-pwidth"]')) {
-  r.addEventListener("change", () => { if (r.checked) { buttonWidth = r.value; buttonPost({ type: "panel-width", width: r.value }); } });
-}
 const buttonHello = () => { if (buttonSupported()) buttonPost({ type: "button-hello" }); };
 
 // www.pagemarks.com/#edit=<id> opens that Pagemark to edit (the panel's Edit)
@@ -3762,7 +3751,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "189";
+const APP_VERSION = "190";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

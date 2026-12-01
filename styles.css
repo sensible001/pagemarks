@@ -1028,7 +1028,7 @@ html.demo .demo-bar {
   padding: 0.55rem 1rem; font-size: 0.95rem; text-align: center;
 }
 /* Things that don't apply to a demo visitor */
-html.demo #ext-card, html.demo #ext-section, html.demo #librarian-section, html.demo #lib-welcome,
+html.demo #ext-card, html.demo #ext-section, html.demo #phone-save-section, html.demo #librarian-section, html.demo #lib-welcome,
 html.demo #account-row-signout-note { display: none !important; }
 
 /* v75: owner-only Settings sections */
@@ -1598,3 +1598,6 @@ body.editing .bm-meta .meta-why.calm-only { display: none; }
 .health-report .dot { margin-top: 0.5em; }   /* sits beside the first line when the text wraps */
 .health-report .health-fix { grid-column: 1 / -1; justify-self: end; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 
+
+/* Settings → The Pagemarks button → Firefox tip: a small drawing of the toolbar */
+#dlg-settings .tb-tip { display: block; width: 100%; max-width: 420px; height: auto; margin: 0.5rem 0 0.4rem; }
