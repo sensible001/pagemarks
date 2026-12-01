@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=178";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=178";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=179";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=179";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -689,6 +689,7 @@ function startPagemarks() {
     pmLoaded = true;
     render();
     syncFolders();
+    if (barState) barSend(); else barHello();
     if (QUICK && !quickOpened) { quickOpened = true; openQuick(); }
   }, (err) => {
     console.error(err);
@@ -945,7 +946,7 @@ function renderFirstVisit() {
   const show = !!(user && pmLoaded && !pagemarks.length && !QUICK && (view.type === "home" || view.type === "all") && !$("#search").value.trim());
   $("#first-visit").hidden = !show;
   document.body.classList.toggle("first-visit-on", show);
-  if (show) for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome", "#guide-welcome"]) $(id).hidden = true;
+  if (show) for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#bar-card", "#lib-welcome", "#guide-welcome"]) $(id).hidden = true;
 }
 $("#fv-import").addEventListener("click", () => $("#file-import").click());
 $("#fv-add").addEventListener("click", () => $("#btn-add").click());
@@ -1079,12 +1080,12 @@ function renderMain() {
   $("#libreview").hidden = view.type !== "libreview";
   $("#btn-filters").hidden = view.type === "libreview" || view.type === "review";   // not needed while reviewing
   if (view.type === "libreview") {
-    for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome"]) $(id).hidden = true;
+    for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#bar-card", "#lib-welcome"]) $(id).hidden = true;
     renderLibReview();
     return;
   }
   if (view.type === "review") {
-    for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome"]) $(id).hidden = true;
+    for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#bar-card", "#lib-welcome"]) $(id).hidden = true;
     renderReview();
     return;
   }
@@ -1295,6 +1296,10 @@ function renderItem(b) {
     ));
   }
 
+  // Deleted on the bookmarks bar (Two way): kept here so it can be put back
+  if (inDeleted(b)) body.append(el("div", { class: "fix-row" },
+    el("span", { text: `Deleted on the bookmarks bar${b.deletedAt && b.deletedAt.toDate ? " " + fmtDate(b.deletedAt.toDate()) : ""}.` }), " ",
+    el("button", { class: "btn small", text: b.deletedFrom ? "Put back in " + b.deletedFrom : "Put back", onclick: () => putBack(b) }), " ", delBtn()));
   if (b.description) body.append(el("p", { class: "bm-desc", text: b.description }));
   if (b.notes) body.append(el("p", { class: "bm-notes", text: b.notes }));
   if ((b.tags || []).length) {
@@ -1314,6 +1319,12 @@ function renderItem(b) {
       text: b.readLater ? "✓ Read" : "Later",
       onclick: () => updateDoc(doc(pmCol(), b.id), { readLater: !b.readLater, updatedAt: serverTimestamp() })
     }),
+    ...(barOn() && !inDeleted(b) ? [el("button", {
+      class: "btn small" + (b.onBar ? " on-bar" : ""),
+      title: b.onBar ? "Take off the bookmarks bar" : "Show on the bookmarks bar as a one-click button",
+      text: b.onBar ? "✓ Bar" : "Bar",
+      onclick: () => setOnBar(b, !b.onBar)
+    })] : []),
     el("button", { class: "btn small", text: "Edit", onclick: () => openEdit(b) })
   );
 
@@ -1797,7 +1808,7 @@ function homePinButton(g) {
 const EXTENSION_URL = "https://chromewebstore.google.com/detail/pagemarks/nbkhamahlmmlpgddhcjmmmnjnmagkbof";
 // Firefox: the signed add-on is kept on this site (www.pagemarks.com/firefox/), not listed on Mozilla's site.
 // Firefox checks firefox/updates.json for new versions on its own.
-const FIREFOX_URL = "https://www.pagemarks.com/firefox/pagemarks-1.9.xpi";
+const FIREFOX_URL = "https://www.pagemarks.com/firefox/pagemarks-1.10.xpi";
 const extInstalled = () => document.documentElement.hasAttribute("data-pagemarks-extension");
 const isFirefox = () => /Firefox\//.test(navigator.userAgent) && !/Mobile|Android|FxiOS/.test(navigator.userAgent);
 // Desktop Chrome, Edge, Brave, Opera and Vivaldi install from the Chrome Web Store; desktop Firefox from this site
@@ -1876,6 +1887,8 @@ function renderExtCard(onHome) {
   const show = onHome && (normal || previewCard);
   $("#ext-card").hidden = !show;
   if (show) setExtLink($("#ext-card-add"));
+  $("#bar-card").hidden = true;
+  if (!show && onHome) showBarCard();   // the bookmarks bar offer, once the button is installed
 }
 $("#ext-card-add").addEventListener("click", (e) => {
   if (!EXTENSION_URL) { e.preventDefault(); toast("Preview: this will open the Chrome Web Store once the button is published"); }
@@ -2010,6 +2023,165 @@ function homeTile(b) {
       el("span", { class: "home-title" }, ...titleParts(b.title || host || b.url))),
     starButton(b));
 }
+
+// ---------- Bookmarks bar (with the Pagemarks button 1.10 or later) ----------
+// The browser button can keep a copy of your Pagemarks on the browser's bookmarks bar:
+//  · Pagemarks you mark "Bar" in Organize, as one-click buttons, in the order you added them
+//  · a "Pagemarks" folder at the end of the bar with the rest of your library, in your folders
+// Pagemarks stays the master copy. In Two way, what you rename, move, add or delete on the bar comes
+// back here, and a Pagemark deleted on the bar goes to "Recently deleted" so it can be put back.
+// The choice belongs to each browser, so the button keeps it; this page only asks for it.
+// A one-click button renamed on the bar keeps that short name (barName) just for the bar.
+// The page and the button talk through window.postMessage (the button's script on pagemarks.com).
+const BAR_DELETED = "Recently deleted";
+const BAR_MODES = ["off", "one", "two"];
+let barState = null;     // { mode } from the button, or null when this browser's button can't do this
+let barSentKey = "";
+let barSendTimer = 0;
+const barSupported = () => document.documentElement.hasAttribute("data-pagemarks-bar");
+const barOn = () => !!barState && barState.mode !== "off";
+const inDeleted = (b) => !!b.folder && isInside(b.folder, BAR_DELETED);
+const barPost = (msg) => window.postMessage({ source: "pagemarks-app", ...msg }, location.origin);
+
+// What the bar should show. Pages that may be unsafe stay off it (here they ask before opening).
+function barData() {
+  const fits = (b) => !inDeleted(b) && linkStatus(b) !== "unsafe" && /^https?:/i.test(b.url || "");
+  const pages = pagemarks.filter(fits)
+    .map((b) => ({ id: b.id, t: plainTitle(b.title) || hostOf(b.url), u: b.url, f: b.folder || "", ...(b.onBar && b.barName ? { n: b.barName } : {}) }))
+    .sort((a, b) => a.t.localeCompare(b.t, undefined, { sensitivity: "base" }));
+  const bar = pagemarks.filter((b) => b.onBar && fits(b))
+    .sort((a, b) => (a.barOrder ?? 0) - (b.barOrder ?? 0)).map((b) => b.id);
+  return { pages, bar };
+}
+function barSend(now = false) {
+  clearTimeout(barSendTimer);
+  if (!barOn() || !user) return;
+  if (!now) { barSendTimer = setTimeout(() => barSend(true), 800); return; }
+  const data = barData();
+  const key = JSON.stringify(data);
+  if (key === barSentKey) return;
+  barSentKey = key;
+  barPost({ type: "bar-data", ...data });
+}
+function setBarMode(mode) {
+  if (!BAR_MODES.includes(mode)) return;
+  barSentKey = "";
+  barPost({ type: "bar-mode", mode });   // the button may first ask the browser for permission
+}
+
+// Changes made on the bar (Two way). Each one describes the end result, so the same change
+// arriving twice (browser sync on two computers) does no harm.
+async function applyBarChanges(changes) {
+  let done = 0, refused = 0;
+  const byId = new Map(pagemarks.map((b) => [b.id, b]));
+  for (const c of changes || []) {
+    try {
+      const b = c.id ? byId.get(c.id) : null;
+      const ref = b ? doc(pmCol(), b.id) : null;
+      if (c.op === "title" && b && c.title && c.title !== b.title) {
+        await updateDoc(ref, { title: String(c.title).slice(0, 300), updatedAt: serverTimestamp() }); done++;
+      } else if (c.op === "barName" && b) {
+        // A one-click button renamed on the bar: a short name for the bar only; the title stays
+        const n = String(c.name || "").trim().slice(0, 80);
+        const name = n && n !== (plainTitle(b.title) || hostOf(b.url)) ? n : null;
+        if (name !== (b.barName || null)) { await updateDoc(ref, { barName: name, updatedAt: serverTimestamp() }); done++; }
+      } else if (c.op === "url" && b) {
+        const u = parseUrl(c.url || "");
+        if (!u || normalizeUrl(u.href) === b.normUrl) continue;
+        const data = { url: u.href, normUrl: normalizeUrl(u.href), title: b.title, folder: b.folder || "" };
+        if (!(await checkPagemark(data)).ok) { refused++; continue; }
+        await updateDoc(ref, { url: data.url, normUrl: data.normUrl, link: { status: "pending" }, markedBroken: false,
+          confirmedWorking: null, riskOk: null, changeOk: null, updatedAt: serverTimestamp() }); done++;
+      } else if (c.op === "folder" && b) {
+        const f = cleanFolder(c.folder || "");
+        if (f === (b.folder || "") || isInside(f, BAR_DELETED)) continue;
+        await updateDoc(ref, { folder: f, folderMovedAt: serverTimestamp(), updatedAt: serverTimestamp() }); done++;
+      } else if (c.op === "delete" && b && !inDeleted(b)) {
+        await updateDoc(ref, { folder: BAR_DELETED, deletedFrom: b.folder || "", deletedAt: serverTimestamp(),
+          wasStarred: !!b.starred, starred: false, pinned: false, onBar: false, updatedAt: serverTimestamp() }); done++;
+      } else if (c.op === "bar" && b && !!c.on !== !!b.onBar) {
+        await updateDoc(ref, { onBar: !!c.on, ...(c.on ? { barOrder: nextBarOrder() } : {}), updatedAt: serverTimestamp() }); done++;
+      } else if (c.op === "order" && Array.isArray(c.ids)) {
+        let i = 0;
+        for (const id of c.ids) {
+          const x = byId.get(id);
+          if (x && x.barOrder !== i) await updateDoc(doc(pmCol(), id), { barOrder: i });
+          i++;
+        }
+        done++;
+      } else if (c.op === "add") {
+        const u = parseUrl(c.url || "");
+        if (!u || pagemarks.some((x) => x.normUrl === normalizeUrl(u.href))) continue;   // already saved
+        if (pagemarks.length >= PAGEMARK_LIMIT) { refused++; continue; }
+        const data = { url: u.href, normUrl: normalizeUrl(u.href), title: String(c.title || "").trim().slice(0, 300) || hostOf(u.href),
+          description: "", folder: cleanFolder(c.folder || ""), tags: [], notes: "", readLater: false, updatedAt: serverTimestamp() };
+        if (!(await checkPagemark(data)).ok) { refused++; continue; }
+        await setDoc(doc(pmCol()), { ...data, createdAt: serverTimestamp(), ...(data.folder ? { folderMovedAt: serverTimestamp() } : {}) }); done++;
+      } else if (c.op === "renameFolder") {
+        const from = cleanFolder(c.from || ""), to = cleanFolder(c.to || "");
+        if (from && to && from !== to && !isInside(from, BAR_DELETED) && allFolderPaths().includes(from)) { await relocateFolder(from, to); done++; }
+      }
+    } catch (err) { console.error(err); }
+  }
+  if (done) toast(`${plural(done, "change")} from the bookmarks bar.`);
+  if (refused) toast(`${plural(refused, "page")} from the bookmarks bar couldn't be saved.`);
+}
+const nextBarOrder = () => pagemarks.reduce((m, b) => (b.onBar && (b.barOrder ?? 0) >= m ? (b.barOrder ?? 0) + 1 : m), 0);
+const setOnBar = (b, on) => updateDoc(doc(pmCol(), b.id), { onBar: on, ...(on ? { barOrder: nextBarOrder() } : {}), updatedAt: serverTimestamp() })
+  .then(() => toast(on ? "On the bookmarks bar." : "Taken off the bookmarks bar."));
+
+// Put back a Pagemark deleted on the bar
+async function putBack(b) {
+  await updateDoc(doc(pmCol(), b.id), { folder: b.deletedFrom || "", starred: !!b.wasStarred, deletedFrom: null, deletedAt: null,
+    wasStarred: null, folderMovedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  toast("Put back" + (b.deletedFrom ? " in " + b.deletedFrom : "") + ".");
+  if (!pagemarks.some((x) => x.id !== b.id && inDeleted(x))) await removeFolders([BAR_DELETED]);   // nothing left in it
+}
+
+window.addEventListener("message", async (e) => {
+  if (e.source !== window || !e.data || e.data.source !== "pagemarks-ext") return;
+  const m = e.data;
+  if (m.type === "bar-state") {
+    const was = barState && barState.mode;
+    barState = { mode: BAR_MODES.includes(m.mode) ? m.mode : "off" };
+    if (barState.mode !== was) { barSentKey = ""; render(); }
+    renderBarSettings();   // also puts the choice back if the browser wasn't allowed
+    barSend(true);
+  } else if (m.type === "bar-changes" && user && pmLoaded) {
+    // Only for this browser's own choice of Two way
+    if (barState && barState.mode === "two") await applyBarChanges(m.changes);
+    barPost({ type: "bar-ack", batch: m.batch });
+  }
+});
+// Ask the button how this browser is set (it also announces itself when the page loads)
+function barHello() { if (barSupported()) barPost({ type: "bar-hello" }); }
+
+// Settings → Bookmarks bar
+function renderBarSettings() {
+  const sec = $("#bar-section");
+  if (!sec) return;
+  sec.hidden = !extInstalled();
+  const ok = barSupported() && !!barState;
+  $("#bar-choices").hidden = !ok;
+  $("#bar-old").hidden = ok || !extInstalled();
+  for (const r of document.querySelectorAll('input[name="pref-bar"]')) r.checked = ok && r.value === barState.mode;
+}
+for (const r of document.querySelectorAll('input[name="pref-bar"]')) {
+  r.addEventListener("change", () => { if (r.checked) setBarMode(r.value); });
+}
+
+// The one-time card on Home that offers it
+function barCardDismissed() { try { return localStorage.getItem("pm-bar-card") === "dismissed"; } catch { return false; } }
+function showBarCard() {
+  const card = $("#bar-card");
+  if (!card) return false;
+  const show = !!barState && barState.mode === "off" && !barCardDismissed() && pagemarks.length > 0 && view.type === "home" && !editing;
+  card.hidden = !show;
+  return show;
+}
+function dismissBarCard() { $("#bar-card").hidden = true; try { localStorage.setItem("pm-bar-card", "dismissed"); } catch { /* ignore */ } }
+$("#bar-card-on").addEventListener("click", () => { dismissBarCard(); setBarMode("two"); });
+$("#bar-card-close").addEventListener("click", dismissBarCard);
 
 // ---------- Bulk actions ----------
 function renderBulkBar(shown) {
@@ -2694,7 +2866,7 @@ $("#btn-delete").addEventListener("click", async () => {
 
 // ---------- Settings ----------
 const dlgSettings = $("#dlg-settings");
-$("#btn-settings").addEventListener("click", () => { $("#import-status").textContent = ""; renderExtSettings(); renderAllowedSites(); dlgSettings.showModal(); });
+$("#btn-settings").addEventListener("click", () => { $("#import-status").textContent = ""; renderExtSettings(); renderBarSettings(); renderAllowedSites(); dlgSettings.showModal(); });
 $("#btn-close-settings").addEventListener("click", () => dlgSettings.close());
 
 // ---------- Admin: the owner's page (invite list, allowed sites, backups, shortcuts, notes) ----------
@@ -3670,7 +3842,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "178";
+const APP_VERSION = "179";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

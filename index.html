@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=178" sizes="any">
-  <link rel="icon" href="favicon.svg?v=178" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=178">
+  <link rel="icon" href="favicon.ico?v=179" sizes="any">
+  <link rel="icon" href="favicon.svg?v=179" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=179">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=178">
+  <link rel="manifest" href="manifest.webmanifest?v=179">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=178">
+  <link rel="stylesheet" href="styles.css?v=179">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -60,7 +60,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=178", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=179", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -80,7 +80,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=178" alt="" class="welcome-icon">
+      <img src="icon.svg?v=179" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -128,7 +128,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=178" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=179" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -208,7 +208,7 @@
           </span>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=178" alt="" width="36" height="36">
+          <img src="icon.svg?v=179" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -217,7 +217,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=178" alt="" width="36" height="36">
+          <img src="icon.svg?v=179" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -226,13 +226,22 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=178" alt="" width="36" height="36">
+          <img src="favicon.svg?v=179" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
           </div>
           <a id="ext-card-add" class="btn primary" target="_blank" rel="noopener">Add to browser</a>
           <button type="button" id="ext-card-close" class="ext-card-close" aria-label="Not now" title="Not now">✕</button>
+        </div>
+        <div id="bar-card" class="ext-card" hidden>
+          <img src="favicon.svg?v=179" alt="" width="36" height="36">
+          <div class="ext-card-text">
+            <strong>Show your Pagemarks on the bookmarks bar?</strong>
+            <span class="muted">Your favorite pages one click away, and a Pagemarks folder with all the rest. You can change this anytime in Settings.</span>
+          </div>
+          <button type="button" id="bar-card-on" class="btn primary">Turn on</button>
+          <button type="button" id="bar-card-close" class="ext-card-close" aria-label="Not now" title="Not now">✕</button>
         </div>
         <div id="review" class="review" hidden>
           <button type="button" id="review-back" class="link-btn review-back">← Back</button>
@@ -272,7 +281,7 @@
         <div id="list" class="list-cards"></div>
         <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
         <div id="first-visit" class="first-visit" hidden>
-          <img src="icon.svg?v=178" alt="" width="44" height="44">
+          <img src="icon.svg?v=179" alt="" width="44" height="44">
           <h2>Welcome to Pagemarks</h2>
           <p class="muted">Two ways to begin. You can always do the other one later.</p>
           <div class="fv-choices">
@@ -421,7 +430,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=178" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=179" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -657,6 +666,19 @@
           <button type="button" id="btn-open-libreview" class="btn small" hidden>Open the review</button></p>
       </section>
 
+      <section id="bar-section" hidden>
+        <h3>Bookmarks bar</h3>
+        <p class="muted">The browser button can show your Pagemarks on the bookmarks bar: the ones you mark <em>Bar</em> in Organize as one-click buttons, then a Pagemarks folder with all the rest, in your folders.</p>
+        <fieldset class="seg-group bar-choices" id="bar-choices" hidden>
+          <legend>In this browser</legend>
+          <label class="check bar-choice"><input type="radio" name="pref-bar" value="off"> <span><strong>Off</strong><span class="muted">Nothing on the bookmarks bar.</span></span></label>
+          <label class="check bar-choice"><input type="radio" name="pref-bar" value="one"> <span><strong>One way</strong><span class="muted">The bar follows Pagemarks. Change things here, and the bar changes to match.</span></span></label>
+          <label class="check bar-choice"><input type="radio" name="pref-bar" value="two"> <span><strong>Two way</strong><span class="muted">You can also rename, move, add or delete on the bar, and Pagemarks changes too. A one-click button you rename keeps that short name just on the bar. Anything deleted on the bar goes to <em>Recently deleted</em>, so it can be put back.</span></span></label>
+        </fieldset>
+        <p class="muted" id="bar-old" hidden>This needs the Pagemarks button 1.10 or later. Browsers update it on their own, usually within a day.</p>
+        <p class="muted bar-tip">Press <strong>Ctrl+Shift+B</strong> (<strong>⌘+Shift+B</strong> on a Mac) to show or hide the bookmarks bar. If your browser syncs bookmarks between computers, choose the same here on each one.</p>
+      </section>
+
       <section id="ext-section">
         <h3>Save Pagemarks faster</h3>
         <details class="line-how">
@@ -748,6 +770,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=178"></script>
+  <script type="module" src="app.js?v=179"></script>
 </body>
 </html>
