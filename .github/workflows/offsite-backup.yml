@@ -1,0 +1,90 @@
+name: Outside backup
+
+# Once a week, a complete copy of Pagemarks is locked with your 7-Zip password and kept in a
+# separate private repository called "pagemarks-backups". The last 12 copies are kept (about three
+# months); older ones are removed completely, history included, so someone you erase is gone from
+# here within 12 weeks.
+#
+# It needs two secrets in this repository (Settings > Secrets and variables > Actions):
+#   OFFSITE_BACKUP_TOKEN     a key that can write to pagemarks-backups, and nothing else
+#   OFFSITE_BACKUP_PASSWORD  the 7-Zip password (only you know it; it can't be recovered)
+# It also uses the FIREBASE_SERVICE_ACCOUNT secret that the other jobs already use.
+#
+# To open a copy: download a .7z file from pagemarks-backups, open it with 7-Zip and type the
+# password. Inside is pagemarks-export.json.
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"   # every Monday 04:23 UTC = Sunday 11:23 PM EST / 12:23 AM EDT Monday
+  workflow_dispatch:        # adds a "Run workflow" button to make a copy right now
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offsite-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BACKUP_REPO: ${{ github.repository_owner }}/pagemarks-backups
+      KEEP: 12
+    steps:
+      - name: Check the secrets are there
+        env:
+          TOKEN: ${{ secrets.OFFSITE_BACKUP_TOKEN }}
+          PASSWORD: ${{ secrets.OFFSITE_BACKUP_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing OFFSITE_BACKUP_TOKEN"
+          [ -n "$PASSWORD" ] || missing="$missing OFFSITE_BACKUP_PASSWORD"
+          if [ -n "$missing" ]; then echo "Missing secret(s):$missing"; exit 1; fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          npm install --no-save --no-audit --no-fund firebase-admin@14
+          command -v 7z >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q p7zip-full)
+      - name: Export everything
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node checker/offsite-backup.mjs "$RUNNER_TEMP/pagemarks-export.json"
+      - name: Lock it with the password, and check it opens again
+        env:
+          PASSWORD: ${{ secrets.OFFSITE_BACKUP_PASSWORD }}
+        run: |
+          cd "$RUNNER_TEMP"
+          name="pagemarks-$(date -u +%F).7z"
+          7z a -t7z -mx=9 -mhe=on -p"$PASSWORD" "$name" pagemarks-export.json > /dev/null
+          mkdir check && 7z x -p"$PASSWORD" -ocheck "$name" > /dev/null
+          node -e 'const j=JSON.parse(require("fs").readFileSync("check/pagemarks-export.json","utf8")); if (j.format!=="pagemarks-export") process.exit(1)'
+          rm -rf check pagemarks-export.json
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "Made $name ($(du -k "$name" | cut -f1) KB)."
+      - name: Keep it in pagemarks-backups (the last ${{ env.KEEP }} copies)
+        env:
+          TOKEN: ${{ secrets.OFFSITE_BACKUP_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP"
+          url="https://x-access-token:${TOKEN}@github.com/${BACKUP_REPO}.git"
+          # Reach the repository first. If that fails, stop: never replace copies we couldn't see.
+          if ! refs=$(git ls-remote "$url" 2>/dev/null); then echo "Couldn't reach ${BACKUP_REPO}. Is OFFSITE_BACKUP_TOKEN right?"; exit 1; fi
+          if [ -n "$refs" ]; then git clone -q --depth 1 "$url" old; else mkdir old; fi
+          mkdir new && cd new && git init -q -b main
+          # the newest earlier copies, then this one
+          ls ../old/pagemarks-*.7z 2>/dev/null | sort | tail -n $((KEEP - 1)) | xargs -r -I{} cp {} .
+          cp "../$NAME" .
+          printf '%s\n' "# Pagemarks backups" "" \
+            "Weekly copies of Pagemarks, locked with a 7-Zip password. The last ${KEEP} are kept." \
+            "Open one with 7-Zip and the password; inside is pagemarks-export.json." > README.md
+          git config user.name "Pagemarks backup"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Backup $(date -u +%F)"
+          # One commit, replacing the old ones, so removed copies are really gone
+          git push -q --force "$url" main
+          n=$(ls pagemarks-*.7z | wc -l); echo "Kept $n $([ "$n" = 1 ] && echo copy || echo copies)."
