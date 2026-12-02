@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=193";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=193";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=194";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=194";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -1704,6 +1704,19 @@ function renderPickList() {
   if (!rows.length) rows.push(el("li", { class: "pick-empty muted", text: "No folder matches. Use + New folder to make one." }));
   $("#pick-list").replaceChildren(...rows);
   $("#pick-ok").disabled = st.selected === null;
+  renderPickWhere();
+}
+
+// While making a new folder: where it will go (inside the highlighted folder, or at the top level)
+function renderPickWhere() {
+  const where = $("#pick-new-where");
+  if (!pickState || $("#pick-new-row").hidden) { where.hidden = true; return; }
+  const parent = pickState.selected || "";
+  where.replaceChildren(...(parent
+    ? ["Inside: ", el("strong", { text: parent }), ". Click another folder above to change it, or ",
+       el("button", { type: "button", class: "link-btn", text: "put it at the top level", onclick: () => { pickState.selected = pickState.allowNone ? "" : null; renderPickList(); } }), "."]
+    : ["Inside: ", el("strong", { text: "top level" }), ". Click a folder above to put it inside."]));
+  where.hidden = false;
 }
 
 $("#pick-search").addEventListener("input", () => {
@@ -1727,14 +1740,20 @@ $("#pick-cancel").addEventListener("click", () => finishPick(null));
 $("#dlg-pick").addEventListener("cancel", (e) => { e.preventDefault(); finishPick(null); });
 
 // "+ New folder" inside the picker: creates it inside the highlighted folder (or at the top level)
+// What you searched for becomes the new folder's name; the search clears so every folder shows again,
+// ready to click the one it should go inside.
 $("#pick-new").addEventListener("click", () => {
+  if (!pickState) return;
+  const typed = $("#pick-search").value.trim();
   $("#pick-new-row").hidden = false;
-  const parent = pickState?.selected || "";
-  $("#pick-new-name").placeholder = parent ? `New folder inside “${nameOf(parent)}”` : "New folder at the top level";
-  $("#pick-new-name").value = "";
+  $("#pick-new-name").placeholder = "New folder name";
+  $("#pick-new-name").value = typed;
+  if (typed) { $("#pick-search").value = ""; }
+  renderPickList();
+  document.querySelector("#pick-list .pick-row.selected")?.scrollIntoView({ block: "nearest" });
   $("#pick-new-name").focus();
 });
-$("#pick-new-cancel").addEventListener("click", () => { $("#pick-new-row").hidden = true; $("#pick-error").hidden = true; });
+$("#pick-new-cancel").addEventListener("click", () => { $("#pick-new-row").hidden = true; $("#pick-error").hidden = true; renderPickWhere(); });
 async function createInPicker() {
   const st = pickState;
   const name = $("#pick-new-name").value.trim();
@@ -1749,6 +1768,7 @@ async function createInPicker() {
   st.created.push(full);
   st.selected = full;
   $("#pick-new-row").hidden = true;
+  $("#pick-new-where").hidden = true;
   $("#pick-search").value = "";
   renderPickList();
   document.querySelector("#pick-list .pick-row.selected")?.scrollIntoView({ block: "center" });
@@ -3902,7 +3922,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "193";
+const APP_VERSION = "194";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

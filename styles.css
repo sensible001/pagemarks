@@ -1618,3 +1618,6 @@ html[data-spacing="roomy"] :is(.home-title, .bm-title, .tile-title) { line-heigh
 .undo-bar { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 60; }
 .undo-bar .undo-close { padding-left: 0.55rem; padding-right: 0.55rem; }
 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 5.5rem; }
+
+/* v194: folder picker → + New folder: where the new folder will go */
+.pick-new-where { margin: 0.45rem 0 0; font-size: 0.92rem; }
