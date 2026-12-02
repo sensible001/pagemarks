@@ -1608,7 +1608,6 @@ body.editing .bm-meta .meta-why.calm-only { display: none; }
 html[data-spacing="roomy"] body { letter-spacing: 0.06em; word-spacing: 0.16em; line-height: 1.8; }
 html[data-spacing="roomy"] :is(button, .btn, input, select, textarea, .key) { line-height: 1.3; letter-spacing: inherit; word-spacing: inherit; }   /* browsers reset spacing on buttons and fields */
 html[data-spacing="roomy"] :is(.home-title, .bm-title, .tile-title) { line-height: 1.6; }
-#dlg-settings .spacing-note { margin: 0.35rem 0 0; font-size: 0.88rem; }
 
 /* ---------- v193: Recently deleted, Use https for all, and the Undo message ---------- */
 .list-note { padding: 0.75rem 0.9rem 0.75rem 1.1rem; }
@@ -1646,3 +1645,17 @@ body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
 .offline-note:hover { color: var(--ink); border-color: var(--muted); }
 .offline-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .main-head:has(.holiday-line:not([hidden])) .offline-note { margin-right: 0; }
+
+/* ---------- v198 ---------- */
+/* Settings: rows of text with a button beside them line up (a leftover label margin pushed the
+   Choose file button up), and "Sign out" sits right after the email as a link */
+#dlg-settings .line > * { margin-top: 0; margin-bottom: 0; }
+#dlg-settings .account-row { justify-content: flex-start; }
+#dlg-settings .account-row p { margin: 0; }
+#dlg-settings .account-row .link-btn { font-size: inherit; }
+#admin-price-tag[hidden] { display: none; }
+/* Admin: a price that changed recently, and the list of price changes */
+.ai-change { display: block; font-size: 0.8rem; color: var(--muted); font-style: italic; white-space: nowrap; }
+.ai-changes-head { margin-top: 1.2rem; }
+.ai-changes-list { margin: 0; padding-left: 1.2rem; font-size: 0.92rem; }
+.ai-changes-list li { margin: 0.15rem 0; }

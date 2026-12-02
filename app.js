@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=197";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=197";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=198";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=198";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -3075,7 +3075,7 @@ $("#https-all-btn").addEventListener("click", async () => {
 
 // ---------- Settings ----------
 const dlgSettings = $("#dlg-settings");
-$("#btn-settings").addEventListener("click", () => { $("#import-status").textContent = ""; renderExtSettings(); renderAllowedSites(); dlgSettings.showModal(); });
+$("#btn-settings").addEventListener("click", () => { $("#import-status").textContent = ""; updateAdminPriceTag(); renderExtSettings(); renderAllowedSites(); dlgSettings.showModal(); });
 $("#btn-close-settings").addEventListener("click", () => dlgSettings.close());
 
 // ---------- Admin: the owner's page (invite list, allowed sites, backups, shortcuts, notes) ----------
@@ -3110,6 +3110,22 @@ function aiTable(head, rows, numFrom) {   // columns from numFrom on hold number
     el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= numFrom ? "num" : "", text: h })))),
     el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { class: i >= numFrom ? "num" : "" }, ...(Array.isArray(c) ? c : [c])))))));
 }
+// v198: price-change dates are saved as "2027-03-08" (a day, not a moment)
+const dayOf = (iso) => new Date(iso + "T12:00:00");
+const daysSince = (iso) => (Date.now() - dayOf(iso).getTime()) / 864e5;
+const shortDay = (iso) => dayOf(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+// v198: Settings → Admin shows "Price change" for 30 days after a model in use changes price
+async function updateAdminPriceTag() {
+  const tagEl = $("#admin-price-tag");
+  if (!tagEl || !isAdmin || !user || DEMO) return;
+  try {
+    const s = await getDoc(doc(db, "users", user.uid, "meta", "aiModels"));
+    const d = s.exists() ? s.data() : {};
+    const cur = d.current || {};
+    const inUse = new Set([cur.file, cur.review].filter(Boolean));
+    tagEl.hidden = !(d.priceChanges || []).some((c) => inUse.has(c.id) && daysSince(c.date) < 30);
+  } catch (err) { console.error(err); }
+}
 async function renderAiCard() {
   if (!isAdmin || !user) return;
   const ref = doc(db, "users", user.uid, "meta", "aiModels");
@@ -3129,10 +3145,16 @@ async function renderAiCard() {
   const rowFor = (id) => prices.find((p) => p.id === id && !/over/i.test(p.tier)) || prices.find((p) => p.id === id);
   const cur = d.current || {};
   const inUse = new Set([cur.file, cur.review]);
+  // v198: a price that changed in the last 90 days says what it was, and when it changed
+  const changes = Array.isArray(d.priceChanges) ? d.priceChanges : [];
+  const changeNote = (p) => {
+    const c = changes.find((x) => x.name === p.name && (x.tier || "") === (p.tier || "") && daysSince(x.date) < 90);
+    return c ? [el("span", { class: "ai-change", text: `was ${fmtRate(c.fromIn)} / ${fmtRate(c.fromOut)}, changed ${shortDay(c.date)}` })] : [];
+  };
   $("#ai-current").replaceChildren(aiTable(["Visit", "Model", "In / out", "Max"],
     AI_VISITS.map((v) => {
       const p = rowFor(cur[v.key]);
-      return p ? [v.label, aiName(p), `${fmtRate(p.input)} / ${fmtRate(p.output)}`, fmtCost(aiCost(p, v))]
+      return p ? [v.label, aiName(p), [`${fmtRate(p.input)} / ${fmtRate(p.output)}`, ...changeNote(p)], fmtCost(aiCost(p, v))]
                : [v.label, cur[v.key] || "—", "not on the price list", "—"];
     }), 2));
 
@@ -3146,12 +3168,22 @@ async function renderAiCard() {
   const tag = (t) => el("span", { class: "ai-tag", text: t });
   $("#ai-others").replaceChildren(aiTable(["Model", "In", "Out", "File Unfiled", "Review library"],
     others.map((p) => [
-      [aiName(p), ...(inUse.has(p.id) ? [" ", tag("In use")] : []), ...(isNew(p) ? [" ", tag("New")] : [])],
+      [aiName(p), ...(inUse.has(p.id) ? [" ", tag("In use")] : []), ...(isNew(p) ? [" ", tag("New")] : []), ...changeNote(p)],
       fmtRate(p.input), fmtRate(p.output), fmtCost(aiCost(p, AI_VISITS[0])), fmtCost(aiCost(p, AI_VISITS[1])),
     ]), 1),
     el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Visit costs are the most a visit can cost; most cost far less. Filing costs more than a review because the AI writes an answer for every Unfiled Pagemark (up to 2,000), while a review mostly reads, and writing costs five times as much." }));
   const newCount = others.filter(isNew).length;
   $("#ai-others-summary").textContent = `Other options (${others.length}${newCount ? `, ${newCount} new` : ""})`;
+
+  // v198: every price change noted, newest first
+  const rate = (i, o) => `${fmtRate(i)} / ${fmtRate(o)}`;
+  $("#ai-changes").replaceChildren(changes.length
+    ? el("div", {}, el("h4", { class: "mini-head ai-changes-head", text: "Price changes" }),
+        el("ul", { class: "ai-changes-list" }, ...changes.map((c) => el("li", {
+          text: `${fmtDate(dayOf(c.date))}: ${aiName(c)}${c.tier ? ` (${c.tier})` : ""} went from ${rate(c.fromIn, c.fromOut)} to ${rate(c.toIn, c.toOut)}.` }))))
+    : el("p", { class: "muted ai-foot", text: d.changesSince
+        ? `No price changes since ${fmtDate(dayOf(d.changesSince))}.`
+        : "No price changes noted yet. The weekly check notes them from its next run." }));
 
   const when = (t) => t && t.toMillis ? fmtDate(new Date(t.toMillis())) : "";
   const parts = [`Prices as of ${when(d.pricesAt) || when(d.checkedAt)}, from `, el("a", { href: d.source || "#", target: "_blank", rel: "noopener", text: "the provider's price list" }), "."];
@@ -4051,7 +4083,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "197";
+const APP_VERSION = "198";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

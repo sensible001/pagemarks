@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=197" sizes="any">
-  <link rel="icon" href="favicon.svg?v=197" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=197">
+  <link rel="icon" href="favicon.ico?v=198" sizes="any">
+  <link rel="icon" href="favicon.svg?v=198" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=198">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=197">
+  <link rel="manifest" href="manifest.webmanifest?v=198">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=197">
+  <link rel="stylesheet" href="styles.css?v=198">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -62,7 +62,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=197", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=198", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -82,7 +82,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=197" alt="" class="welcome-icon">
+      <img src="icon.svg?v=198" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -130,7 +130,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=197" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=198" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -222,7 +222,7 @@
           <button type="button" id="trash-empty" class="btn small danger">Empty now</button>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=197" alt="" width="36" height="36">
+          <img src="icon.svg?v=198" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -231,7 +231,7 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=197" alt="" width="36" height="36">
+          <img src="icon.svg?v=198" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>The Librarian can help</strong>
             <span class="muted" id="lib-welcome-text"></span>
@@ -240,7 +240,7 @@
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=197" alt="" width="36" height="36">
+          <img src="favicon.svg?v=198" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -286,7 +286,7 @@
         <div id="list" class="list-cards"></div>
         <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
         <div id="first-visit" class="first-visit" hidden>
-          <img src="icon.svg?v=197" alt="" width="44" height="44">
+          <img src="icon.svg?v=198" alt="" width="44" height="44">
           <h2>Welcome to Pagemarks</h2>
           <p class="muted">Two ways to begin. You can always do the other one later.</p>
           <div class="fv-choices">
@@ -383,6 +383,7 @@
           <details class="howto ai-others"><summary id="ai-others-summary">Other options</summary>
             <div class="ai-table-wrap" id="ai-others"></div>
           </details>
+          <div id="ai-changes"></div>
           <p class="muted ai-status" id="ai-status"></p>
         </section>
         <section class="admin-card admin-wide">
@@ -435,7 +436,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=197" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=198" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -615,10 +616,9 @@
       </div>
 
       <div class="account-row">
-        <p class="muted">Signed in as <strong id="me-email"></strong></p>
-        <button type="button" class="btn small" id="btn-signout">Sign out</button>
+        <p class="muted">Signed in as <strong id="me-email"></strong> · <button type="button" class="link-btn" id="btn-signout">Sign out</button></p>
       </div>
-      <button type="button" class="admin-link owner-only" id="btn-admin" hidden>Admin › <span class="owner-badge">Only you see this</span></button>
+      <button type="button" class="admin-link owner-only" id="btn-admin" hidden>Admin › <span class="owner-badge">Only you see this</span> <span class="ai-tag" id="admin-price-tag" title="A model the Librarian uses changed price in the last 30 days. Admin has the details." hidden>Price change</span></button>
 
       <section id="display-section">
         <h3>Display</h3>
@@ -653,7 +653,6 @@
             <label class="check"><input type="radio" name="pref-spacing" value="normal"> Normal</label>
             <label class="check"><input type="radio" name="pref-spacing" value="roomy"> Roomy</label>
           </div>
-          <p class="muted spacing-note">Roomy adds space between letters, words and lines, which many people with dyslexia find easier to read. Atkinson Hyperlegible also helps: its b, d, p and q are each shaped differently.</p>
         </fieldset>
         <fieldset class="seg-group">
           <legend>Holidays on Home<span id="holiday-region" class="visually-hidden"></span></legend>
@@ -674,7 +673,7 @@
 
       <section id="librarian-section" hidden>
         <h3>The Librarian</h3>
-        <p class="muted">Suggests folders for your Unfiled Pagemarks, or reviews your whole library for folders to merge or rename and Pagemarks that seem misplaced, with the help of AI. Nothing changes until you accept it. <em class="lib-bill">Named in memory of Bill, a reference librarian and friend, whose idea of checking for broken links helped start Pagemarks.</em></p>
+        <p class="muted">Suggests folders for your Unfiled Pagemarks, or reviews your whole library for folders to merge or rename and Pagemarks that seem misplaced, with the help of AI. Nothing changes until you accept it. <em class="lib-bill">The Librarian is named in memory of Bill, a reference librarian and friend. He said what he would find most helpful in Pagemarks: knowing whether saved sites still work.</em></p>
         <p id="lib-status" class="lib-status"></p>
         <p class="row"><button type="button" id="btn-ask-librarian" class="btn small primary">Ask the Librarian</button>
           <button type="button" id="btn-open-libreview" class="btn small" hidden>Open the review</button></p>
@@ -802,6 +801,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=197"></script>
+  <script type="module" src="app.js?v=198"></script>
 </body>
 </html>

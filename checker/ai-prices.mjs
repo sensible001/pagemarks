@@ -48,6 +48,22 @@ export function parsePrices(md) {
   }).filter((r) => r.name && r.input != null && r.output != null);
 }
 
+// v198: compares this week's prices with last week's. Returns the price changes found, newest
+// first, added to the earlier ones (the last 50 are kept). A model that's new or gone isn't a
+// price change; Admin shows those separately.
+export function priceChanges(before, after, today, earlier = []) {
+  const key = (r) => `${r.name}|${r.tier || ""}`;
+  const old = new Map((before || []).map((r) => [key(r), r]));
+  const found = [];
+  for (const r of after) {
+    const o = old.get(key(r));
+    if (!o || (o.input === r.input && o.output === r.output)) continue;
+    found.push({ name: r.name, tier: r.tier || "", id: r.id || "", date: today,
+                 fromIn: o.input, fromOut: o.output, toIn: r.input, toOut: r.output });
+  }
+  return [...found, ...earlier].slice(0, 50);
+}
+
 async function listModels(key) {
   const out = [];
   let after = "";
@@ -104,8 +120,13 @@ async function main() {
       source: PRICES_PAGE,
       firstSeen,
       baseline: prev.baseline || today,   // models already listed on the first check aren't "new"
+      changesSince: prev.changesSince || today,   // v198: when price changes started being noted
     };
-    if (rows.length) { update.prices = rows; update.pricesAt = FieldValue.serverTimestamp(); }   // keep the last good list otherwise
+    if (rows.length) {
+      update.prices = rows; update.pricesAt = FieldValue.serverTimestamp();   // keep the last good list otherwise
+      if (Array.isArray(prev.prices) && prev.prices.length)
+        update.priceChanges = priceChanges(prev.prices, rows, today, prev.priceChanges || []);
+    }
     await d.ref.set(update, { merge: true });
   }
   console.log(`AI prices: ${prices.length} price rows, ${models.length} models, saved for ${docs.length} ${docs.length === 1 ? "person" : "people"}.`);
