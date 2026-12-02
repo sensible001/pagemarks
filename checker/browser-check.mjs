@@ -53,6 +53,7 @@ async function main() {
   const snap = await db.collectionGroup("pagemarks").get();
   const docs = snap.docs.filter((d) => {
     const data = d.data();
+    if (data.deletedAt) return false;   // in Recently deleted
     if (!data.url || !/^https?:\/\//i.test(data.url)) return false;
     // Skip websites that no longer exist at all; there's nothing to open
     return !(data.link && data.link.status === "broken" && data.link.code === 0);

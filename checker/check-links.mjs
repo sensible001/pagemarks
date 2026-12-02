@@ -438,6 +438,7 @@ const snap = await db.collectionGroup("pagemarks").get();
 const LIMIT = 10000;
 const perUser = new Map();
 const docs = snap.docs.filter((d) => {
+  if (d.data().deletedAt) return false;   // in Recently deleted: not checked
   const owner = d.ref.parent.parent ? d.ref.parent.parent.id : "";
   const n = (perUser.get(owner) || 0) + 1;
   perUser.set(owner, n);

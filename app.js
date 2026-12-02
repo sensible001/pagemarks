@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=192";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=192";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=193";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=193";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -30,6 +30,9 @@ try {
 let user = null;
 let isAdmin = false;
 let pagemarks = [];          // [{id, ...data}]
+let trashed = [];            // Recently deleted (deletedAt set): kept 30 days, then erased for good
+const TRASH_DAYS = 30;
+let trashPurged = false;
 let unsubPagemarks = null;
 let unsubInvites = null;
 let view = { type: "all", value: null };   // all | later | unfiled | folder | tag | broken | moved | unknown
@@ -234,7 +237,7 @@ function setEditing(on) {
   const b = $("#btn-editmode");
   b.textContent = on ? "✓ Done" : "Organize";
   b.classList.toggle("primary", on);
-  if (!on && ["ok", "broken", "moved", "unknown", "unsafe", "changed", "http"].includes(view.type)) view = { type: "all", value: null };
+  if (!on && ["ok", "broken", "moved", "unknown", "unsafe", "changed", "http", "trash"].includes(view.type)) view = { type: "all", value: null };
   render();
 }
 
@@ -693,7 +696,10 @@ function startPagemarks() {
   }, (err) => console.error(err));
   if (QUICK) { startQuickPagemarks(); return; }
   unsubPagemarks = onSnapshot(pmCol(), (snap) => {
-    pagemarks = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    const everything = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    pagemarks = everything.filter((b) => !b.deletedAt);
+    trashed = everything.filter((b) => b.deletedAt);
+    if (!trashPurged) { trashPurged = true; purgeTrash(); }
     if (!pmLoaded && pagemarks.some((b) => b.starred) && view.type === "all") view = { type: "home", value: null };
     pmLoaded = true;
     render();
@@ -720,7 +726,7 @@ async function startQuickPagemarks() {
       catch (e) { console.error(e); }   // couldn't check: the form still opens, just without "Already saved"
     }
   }
-  pagemarks = [...found.values()];
+  pagemarks = [...found.values()].filter((b) => !b.deletedAt);   // Recently deleted doesn't count as saved
   pmLoaded = true;
   if (!quickOpened) { quickOpened = true; openQuick(); }
 }
@@ -885,6 +891,7 @@ function viewTitle() {
   if (view.type === "moved") return "Moved pages";
   if (view.type === "unknown") return "Couldn't check";
   if (view.type === "http") return NOT_SECURE;
+  if (view.type === "trash") return "Recently deleted";
   return quietOn() ? "All links" : "All Pagemarks";
 }
 
@@ -1045,6 +1052,8 @@ function renderMain() {
   $("#li-changed").hidden = $("#count-changed").textContent === "0" && view.type !== "changed";
   $("#count-http").textContent = count(isHttp);
   $("#li-http").hidden = $("#count-http").textContent === "0" && view.type !== "http";
+  $("#count-trash").textContent = trashed.length;
+  $("#trash-nav").hidden = !trashed.length && view.type !== "trash";
   const checked = count((b) => linkStatus(b) !== "pending");
   $("#health-note").textContent = checked ? "" : "Links are checked every day.";
 
@@ -1100,6 +1109,12 @@ function renderMain() {
     renderReview();
     return;
   }
+  $("#trash-note").hidden = view.type !== "trash" || !!$("#search").value.trim();
+  if (view.type === "trash" && !$("#search").value.trim()) {
+    for (const id of ["#home", "#sort-wrap", "#bulk-bar", "#ext-card", "#https-all"]) $(id).hidden = true;
+    renderTrash();
+    return;
+  }
 
   const items = filtered();
   const onHome = view.type === "home" && !$("#search").value.trim();
@@ -1126,6 +1141,7 @@ function renderMain() {
       : "Click + Add to save a Pagemark, or import your favorites in Settings.";
   }
   renderBulkBar(items);
+  renderHttpsAll(items);
 }
 
 // Simple outline folder icon (drawn in the site's green)
@@ -1233,8 +1249,10 @@ function renderItem(b) {
 
   const body = el("div", { class: "bm-body" }, titleLine, meta);
 
-  // Delete right from the problem list (Organize only; asks first, like Edit → Delete)
-  const delBtn = () => el("button", { class: "btn small danger edit-only", text: "Delete", onclick: () => deleteOne(b) });
+  // Delete right from the problem list (Organize only). In the link-health views every row has its
+  // own Delete beside Edit instead, so this one isn't repeated there.
+  const inHealth = HEALTH_VIEWS.includes(view.type) && !$("#search").value.trim();
+  const delBtn = () => inHealth ? "" : el("button", { class: "btn small danger edit-only", text: "Delete", onclick: () => deleteOne(b) });
   const archiveLink = () => (b.link && b.link.archiveUrl)
     ? el("a", { href: b.link.archiveUrl, target: "_blank", rel: "noopener noreferrer", text: "Open the archived copy" })
     : el("a", { href: "https://web.archive.org/web/*/" + b.url, target: "_blank", rel: "noopener noreferrer", text: "Look for an archived copy" });
@@ -1328,6 +1346,7 @@ function renderItem(b) {
     }),
     el("button", { class: "btn small", text: "Edit", onclick: () => openEdit(b) })
   );
+  if (inHealth) actions.append(el("button", { class: "btn small danger", text: "Delete", onclick: () => deleteOne(b) }));
 
   const side = el("div", { class: "bm-side" }, starButton(b), actions);
   const li = el("li", { class: "bm" + (selected.has(b.id) ? " picked" : "") + (b.pinned ? " pinned" : ""), draggable: editing ? "true" : "false" }, box, fav, body, side);
@@ -1411,6 +1430,7 @@ async function updateLink(b) {
 
 function setView(v) {
   closeAdmin();
+  hideUndo();
   view = v;
   clearSearch();   // search covers everything, so going somewhere ends it
   selected.clear();
@@ -2214,10 +2234,10 @@ $("#bulk-later").addEventListener("click", () =>
   bulkWrite((batch, ref) => batch.update(ref, { readLater: true, updatedAt: serverTimestamp() }), (n) => `${n} marked Read later`));
 $("#bulk-delete").addEventListener("click", async () => {
   const n = selected.size;
-  if (!(await ask({ title: `Delete ${plural(n, "Pagemark")}?`, text: "This can't be undone. Folders they leave empty are removed too.", ok: "Delete", danger: true }))) return;
+  if (!(await ask({ title: `Delete ${plural(n, "Pagemark")}?`, text: `They stay in Recently deleted for ${TRASH_DAYS} days, in case you change your mind. Folders they leave empty are removed too.`, ok: "Delete", danger: true }))) return;
   const doomed = pagemarks.filter((b) => selected.has(b.id));
-  await bulkWrite((batch, ref) => batch.delete(ref), (n) => `${n} deleted`);
-  await dropEmptiedFolders(doomed);
+  selected.clear();
+  await trashPagemarks(doomed, `${plural(doomed.length, "Pagemark")} moved to Recently deleted.`);
 });
 
 // After deleting Pagemarks: the folders they were in go too, if nothing is left in them
@@ -2567,7 +2587,8 @@ $("#tidy-delete").addEventListener("click", async () => {
   const id = tidyQueue.shift();
   tidyDone++;
   nextTidy();
-  await deleteDoc(doc(pmCol(), id));
+  const b = pagemarks.find((x) => x.id === id);
+  if (b) await trashPagemarks([b], null);   // it waits in Recently deleted, in case
 });
 $("#tidy-close").addEventListener("click", () => dlgTidy.close());
 $("#tidy-review-link").addEventListener("click", () => { dlgTidy.close(); openReview(); });
@@ -2771,20 +2792,136 @@ $("#form-edit").addEventListener("submit", async (e) => {
   }
 });
 
-async function deleteOne(b) {
-  if (!(await ask({ title: "Delete this Pagemark?", text: `“${plainTitle(b.title) || hostOf(b.url)}” will be deleted. This can't be undone.`, ok: "Delete", danger: true }))) return;
-  try { await deleteDoc(doc(pmCol(), b.id)); await dropEmptiedFolders([b]); }
-  catch (e) { console.error(e); toast("Couldn't delete it. Are you online?"); }
-}
+// Deleting one Pagemark doesn't ask first: it goes to Recently deleted, with Undo right there.
+const goneMsg = (b) => `“${plainTitle(b.title) || hostOf(b.url)}” moved to Recently deleted.`;
+async function deleteOne(b) { await trashPagemarks([b], goneMsg(b)); }
 
 $("#btn-delete").addEventListener("click", async () => {
   if (!editingId) return;
-  if (!(await ask({ title: "Delete this Pagemark?", text: "This can't be undone.", ok: "Delete", danger: true }))) return;
   const doomed = pagemarks.find((x) => x.id === editingId);
-  await deleteDoc(doc(pmCol(), editingId));
-  if (doomed) dropEmptiedFolders([doomed]);
   dlgEdit.close();
-  
+  if (doomed) await trashPagemarks([doomed], goneMsg(doomed));
+});
+
+// ---------- Recently deleted ----------
+// Deleting marks a Pagemark deletedAt instead of erasing it. It leaves every list, count, search,
+// link check and Librarian review, and waits in Recently deleted (Organize, bottom of the sidebar)
+// for 30 days. Restore puts it back exactly as it was, folder included (the folder comes back too).
+const HEALTH_VIEWS = ["ok", "broken", "moved", "unknown", "unsafe", "changed", "http"];
+const msOf = (t) => (t && t.toMillis ? t.toMillis() : 0);
+const eraseDate = (b) => new Date(msOf(b.deletedAt) + TRASH_DAYS * 864e5);
+
+async function writeAll(list, fn) {
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const b of list.slice(i, i + 400)) fn(batch, doc(pmCol(), b.id), b);
+    await batch.commit();
+  }
+}
+async function trashPagemarks(list, msg) {
+  if (!list.length) return;
+  try { await writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: serverTimestamp() })); }
+  catch (e) { console.error(e); toast("Couldn't delete. Are you online?"); return; }
+  const ids = new Set(list.map((b) => b.id));
+  if (msg) showUndo(msg, () => restorePagemarks(trashed.filter((b) => ids.has(b.id)), null));
+  try { await dropEmptiedFolders(list); } catch (e) { console.error(e); }
+}
+async function restorePagemarks(list, msg) {
+  if (!list.length) return;
+  try { await writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: null })); }
+  catch (e) { console.error(e); toast("Couldn't restore. Are you online?"); return; }
+  if (msg) showUndo(msg, null);
+}
+async function eraseForGood(list) {
+  try { await writeAll(list, (batch, ref) => batch.delete(ref)); }
+  catch (e) { console.error(e); toast("Couldn't delete. Are you online?"); }
+}
+// Once each visit: anything deleted more than 30 days ago is erased
+function purgeTrash() {
+  const cutoff = Date.now() - TRASH_DAYS * 864e5;
+  const old = trashed.filter((b) => msOf(b.deletedAt) && msOf(b.deletedAt) < cutoff);
+  if (old.length) eraseForGood(old);
+}
+
+function renderTrash() {
+  const list = [...trashed].sort((a, b) => msOf(b.deletedAt) - msOf(a.deletedAt));
+  $("#trash-empty").hidden = !list.length;
+  const today = new Date().setHours(0, 0, 0, 0);
+  const rows = list.map((b) => {
+    const when = msOf(b.deletedAt) >= today ? "deleted today" : "deleted " + fmtDate(new Date(msOf(b.deletedAt)));
+    const meta = el("div", { class: "bm-meta" }, hostOf(b.url) + " · from " + (b.folder ? nameOf(b.folder) : "Unfiled") + " · " + when + " · erased " + fmtDate(eraseDate(b)));
+    const title = el("div", { class: "title-line" }, el("div", { class: "title-text" },
+      el("a", { class: "bm-title", href: parseUrl(b.url) ? parseUrl(b.url).href : "#", target: "_blank", rel: "noopener noreferrer", text: plainTitle(b.title) || hostOf(b.url) })));
+    const actions = el("div", { class: "bm-actions" },
+      el("button", { class: "btn small", text: "Restore", onclick: () => restorePagemarks([b], `“${plainTitle(b.title) || hostOf(b.url)}” is back in ${b.folder ? "“" + nameOf(b.folder) + "”" : "Unfiled"}.`) }),
+      el("button", { class: "btn small danger", text: "Delete now", onclick: async () => {
+        if (await ask({ title: "Delete it for good?", text: `“${plainTitle(b.title) || hostOf(b.url)}” will be erased. This can't be undone.`, ok: "Delete now", danger: true })) eraseForGood([b]);
+      } }));
+    const host = hostOf(b.url);
+    const fav = el("div", { class: "fav", "aria-hidden": "true" });
+    if (host) fav.append(favImg(b, host, fav)); else fav.textContent = "?";
+    return el("li", { class: "bm trash-row" }, el("span", { class: "pick-space" }), fav, el("div", { class: "bm-body" }, title, meta), el("div", { class: "bm-side" }, actions));
+  });
+  $("#list").hidden = !rows.length;
+  $("#list").replaceChildren(...(rows.length ? [el("section", { class: "home-group list-group" }, el("ul", { class: "bm-list" }, ...rows))] : []));
+  $("#empty").hidden = rows.length > 0;
+  if (!rows.length) { $("#empty-title").textContent = "Nothing here."; $("#empty-hint").textContent = `Pagemarks you delete wait here for ${TRASH_DAYS} days.`; }
+}
+$("#trash-empty").addEventListener("click", async () => {
+  const n = trashed.length;
+  if (!n) return;
+  if (!(await ask({ title: `Erase ${plural(n, "Pagemark")} for good?`, text: "Everything in Recently deleted will be erased. This can't be undone.", ok: "Empty now", danger: true }))) return;
+  await eraseForGood([...trashed]);
+});
+
+// The quiet message at the bottom after a delete (or Use https for all): it stays until you close it,
+// do something else, or another message replaces it, and it doesn't block the page.
+let undoFn = null;
+function showUndo(msg, fn) {
+  $("#undo-text").textContent = msg;
+  undoFn = fn;
+  $("#undo-btn").hidden = !fn;
+  $("#undo-bar").hidden = false;
+}
+function hideUndo() { $("#undo-bar").hidden = true; undoFn = null; }
+$("#undo-btn").addEventListener("click", async () => { const f = undoFn; hideUndo(); if (f) await f(); });
+$("#undo-close").addEventListener("click", hideUndo);
+
+// ---------- Use https for all that offer it (Not secure view) ----------
+// Only addresses whose secure version the checker found working. One that's also saved with https
+// already is skipped, so this never makes a duplicate. Undo puts the old addresses back.
+function httpsReady(items) {
+  const ready = [], dupes = [];
+  for (const b of items) {
+    if (!isHttp(b) || !b.link || b.link.https !== "yes") continue;
+    const n = normalizeUrl(b.url);
+    if (pagemarks.some((o) => o.id !== b.id && !isHttp(o) && normalizeUrl(o.url) === n)) dupes.push(b); else ready.push(b);
+  }
+  return { ready, dupes };
+}
+function renderHttpsAll(items) {
+  const box = $("#https-all");
+  if (view.type !== "http" || $("#search").value.trim()) { box.hidden = true; return; }
+  const { ready } = httpsReady(items);
+  box.hidden = ready.length < 2;   // one is easier with its own Use https button
+  $("#https-all-text").textContent = `${ready.length} of these have a working secure version.`;
+  $("#https-all-btn").textContent = `Use https for all ${ready.length}`;
+}
+$("#https-all-btn").addEventListener("click", async () => {
+  const { ready, dupes } = httpsReady(pagemarks.filter(isHttp));
+  if (!ready.length) return;
+  const before = ready.map((b) => ({ id: b.id, url: b.url, normUrl: b.normUrl || normalizeUrl(b.url), link: b.link }));
+  try {
+    await writeAll(ready, (batch, ref, b) => {
+      const u = parseUrl(httpsOf(b.url));
+      if (u) batch.update(ref, { url: u.href, normUrl: normalizeUrl(u.href), link: { ...b.link, https: null }, updatedAt: serverTimestamp() });
+    });
+  } catch (e) { console.error(e); toast("Couldn't change them. Are you online?"); return; }
+  const skipped = dupes.length ? ` Skipped ${dupes.length} already saved with https.` : "";
+  showUndo(`Changed ${ready.length} ${ready.length === 1 ? "address" : "addresses"} to https.` + skipped, async () => {
+    try { await writeAll(before, (batch, ref, b) => batch.update(ref, { url: b.url, normUrl: b.normUrl, link: b.link, updatedAt: serverTimestamp() })); }
+    catch (e) { console.error(e); toast("Couldn't undo. Are you online?"); }
+  });
 });
 
 // ---------- Settings ----------
@@ -3765,7 +3902,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "192";
+const APP_VERSION = "193";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

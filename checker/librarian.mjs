@@ -93,7 +93,7 @@ async function serve(ref) {
   try {
     if (claimed.mode === "library") { await reviewLibrary(ref, claimed.uid); return; }
     const col = db.collection("users").doc(claimed.uid).collection("pagemarks");
-    const all = (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+    const all = (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => !b.deletedAt);   // not Recently deleted
     const folders = new Set(all.map((b) => b.folder).filter(Boolean));
     const meta = await db.doc(`users/${claimed.uid}/meta/folders`).get();
     for (const p of (meta.exists ? meta.data().paths || [] : [])) folders.add(p);
@@ -179,7 +179,7 @@ Reply with JSON only:
 async function reviewLibrary(ref, uid) {
   const now = Date.now();
   const col = db.collection("users").doc(uid).collection("pagemarks");
-  const all = (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const all = (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => !b.deletedAt);   // not Recently deleted
   const metaRef = db.doc(`users/${uid}/meta/folders`);
   const meta = await metaRef.get();
   const metaData = meta.exists ? meta.data() : {};
