@@ -986,7 +986,7 @@ section.owner-only[hidden] { display: none; }
 
 /* "Skip to your Pagemarks": hidden until reached with the Tab key */
 .skip-link {
-  position: absolute; left: 1rem; top: -3rem; z-index: 100;
+  position: absolute; left: 1rem; top: -10rem; z-index: 100;   /* far enough up to stay hidden below the demo bar too */
   background: var(--accent-fill); color: var(--on-fill); padding: 0.5rem 0.9rem; border-radius: 8px; text-decoration: none;
 }
 .skip-link:focus { top: 0.6rem; outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -1621,3 +1621,16 @@ body:has(#undo-bar:not([hidden])) .main { padding-bottom: 5.5rem; }
 
 /* v194: folder picker → + New folder: where the new folder will go */
 .pick-new-where { margin: 0.45rem 0 0; font-size: 0.92rem; }
+
+/* ---------- v195: the new-version notice is a full-width band across the bottom ----------
+   Always the same place; it stays until you reload, and never blocks a window you're working in. */
+.update-bar {
+  left: 0; right: 0; bottom: 0; transform: none; justify-content: center; flex-wrap: wrap; gap: 0.6rem 1.2rem;
+  border: 0; border-top: 2px solid var(--brand); border-radius: 0; background: var(--green-tint);
+  box-shadow: 0 -4px 18px var(--shadow); padding: 0.85rem 1.25rem; font-size: 1.08rem; text-align: center;
+}
+.update-bar[hidden] { display: none; }
+.update-bar .btn { font-size: 1rem; padding: 0.5rem 1.1rem; }
+.update-bar .ub-sub { color: var(--muted); }
+.update-bar:not([hidden]) ~ .toast { bottom: 6rem; }
+body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
