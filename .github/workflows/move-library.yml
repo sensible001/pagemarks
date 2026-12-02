@@ -1,0 +1,45 @@
+name: Move a library
+
+# Moves a person's Pagemarks to a different Google account (for example, a new Gmail address).
+# First ask them to sign in once at www.pagemarks.com with the new account; they'll see
+# "Invitation needed", which is expected. Then run this. Start with "Just report" = yes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "The email they used to sign in with"
+        required: true
+      to:
+        description: "The new email (must have signed in once already)"
+        required: true
+      dry_run:
+        description: "Just report what would happen?"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-save --no-audit --no-fund firebase-admin@14
+      - name: Move
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        # The emails are read from GitHub's event file inside the script,
+        # so they never appear in the run's public log
+        run: node checker/move-library.mjs
