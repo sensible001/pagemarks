@@ -8,11 +8,11 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc,
-  writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocFromServer, query, limit, increment, where
+  writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=195";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=195";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=196";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=196";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -69,6 +69,7 @@ const QUICK = (() => {
 })();
 if (QUICK) document.body.classList.add("quick");
 let quickOpened = false, quickSaved = false, quickFinished = false;
+let quickWaiting = null;   // v196: saved on this device, still waiting for the database (a promise)
 // The save window is small, so your Text size applies only as far as the form still fits without
 // scrolling: Largest, then Larger, then Large, then Standard. (Resizing the window tries again.)
 function fitQuick() {
@@ -327,7 +328,16 @@ $("#btn-signin").addEventListener("click", async () => {
   }
 });
 
-const doSignOut = () => signOut(auth);
+// v196: once the database has confirmed you're invited, this browser remembers it (for your account
+// only), so next time Pagemarks opens straight away from the copy kept on this device and checks
+// again in the background. Signing out forgets it.
+const OK_KEY = "pm-ok";
+function rememberedOk(uid) {
+  try { const v = JSON.parse(localStorage.getItem(OK_KEY) || "null"); return v && v.uid === uid ? v : null; } catch { return null; }
+}
+function rememberOk(uid, admin) { try { localStorage.setItem(OK_KEY, JSON.stringify({ uid, admin: !!admin })); } catch { /* ignore */ } }
+function forgetOk() { try { localStorage.removeItem(OK_KEY); } catch { /* ignore */ } }
+const doSignOut = () => { forgetOk(); return signOut(auth); };
 $("#btn-retry-offline").addEventListener("click", () => location.reload());
 $("#btn-signout").addEventListener("click", () => { $("#dlg-settings").close(); doSignOut(); });
 $("#btn-signout-ni").addEventListener("click", doSignOut);
@@ -569,9 +579,61 @@ onAuthStateChanged(auth, async (u) => {
   homeWide = [];
   user = u;
   pagemarks = [];
-  if (!u) { showScreen("signin"); return; }
+  if (!u) { showScreen("signin"); updateConnection(); return; }
+
+  // v196: confirmed on this device before → open now, check again in the background
+  const known = DEMO ? null : rememberedOk(u.uid);
+  if (known) {
+    isAdmin = !!known.admin;
+    enterApp(u);
+    checkInvite(u).then((r) => {
+      if (user !== u) return;                       // signed out (or someone else) meanwhile
+      if (r.status === "ok") {
+        rememberOk(u.uid, r.admin);
+        if (r.admin !== isAdmin) location.reload();  // rare: owner status changed
+      } else if (r.status === "notinvited") {
+        forgetOk(); location.reload();              // no longer invited: start again, which says so
+      }
+      // "unreachable": stay as we are (offline); the next visit checks again
+    });
+    return;
+  }
 
   showScreen("loading");
+  const r = await checkInvite(u);
+  if (user !== u) return;
+  if (r.status === "unreachable") {
+    $("#offline-email").textContent = u.email;
+    showScreen("offline");
+    return;
+  }
+  if (r.status === "notinvited") {
+    $("#notinvited-email").textContent = u.email;
+    showScreen("notinvited");
+    return;
+  }
+  isAdmin = r.admin;
+  if (!DEMO) rememberOk(u.uid, isAdmin);
+  enterApp(u);
+});
+
+function enterApp(u) {
+  $("#me-email").textContent = u.email;
+  $("#invite-section").hidden = !isAdmin;
+  document.querySelectorAll(".owner-only").forEach(el => { el.hidden = !isAdmin; });
+  checkPreviewCard();
+  loadAllowedSites();
+  loadPrefs();
+  showScreen("app");
+  startPagemarks();
+  startLibrarian();
+  startReview();
+  if (isAdmin) startInvites();
+  updateConnection();
+}
+
+// Is this account invited, and is it the owner? → { status: "ok" | "notinvited" | "unreachable", admin }
+async function checkInvite(u) {
   const email = (u.email || "").toLowerCase();
   // Step 1: read your own invite. The rules always let a signed-in person read their own entry,
   // so the answer is "exists" or "doesn't exist", never "permission denied". A refusal here only
@@ -591,41 +653,38 @@ onAuthStateChanged(auth, async (u) => {
   };
 
   const inviteCheck = await retry(async () => (await getDocFromServer(doc(db, "allowlist", email))).exists(), { deniedIsAnswer: false });
-  if (!inviteCheck.ok) {
-    $("#offline-email").textContent = u.email;
-    showScreen("offline");
-    return;
-  }
+  if (!inviteCheck.ok) return { status: "unreachable", admin: false };
 
   // Step 2: now that the database has confirmed the sign-in, ask whether this is the owner.
   // Only the owner may list the invite list, so here "permission denied" really does mean "not the owner".
   const adminCheck = await retry(() => getDocsFromServer(query(collection(db, "allowlist"), limit(1))), { deniedIsAnswer: true });
-  isAdmin = adminCheck.ok;
-  const invited = isAdmin || inviteCheck.value;
-  const unreachable = !adminCheck.ok && !adminCheck.denied && !invited;
-  if (!invited && unreachable) {
-    $("#offline-email").textContent = u.email;
-    showScreen("offline");
-    return;
-  }
-  if (!invited) {
-    $("#notinvited-email").textContent = u.email;
-    showScreen("notinvited");
-    return;
-  }
+  const admin = adminCheck.ok;
+  const invited = admin || inviteCheck.value;
+  if (!invited && !adminCheck.denied) return { status: "unreachable", admin: false };
+  if (!invited) return { status: "notinvited", admin: false };
+  return { status: "ok", admin };
+}
 
-  $("#me-email").textContent = u.email;
-  $("#invite-section").hidden = !isAdmin;
-  document.querySelectorAll(".owner-only").forEach(el => { el.hidden = !isAdmin; });
-  checkPreviewCard();
-  loadAllowedSites();
-  loadPrefs();
-  showScreen("app");
-  startPagemarks();
-  startLibrarian();
-  startReview();
-  if (isAdmin) startInvites();
-});
+// ---------- v196: Offline ----------
+// When Pagemarks can't reach its database, it keeps working from the copy on this device, and
+// anything you change waits here until the connection is back. A small "Offline" beside the page
+// heading says so (click it for the details). It shows only after a few seconds of being out of
+// touch, so a slow moment doesn't flash it, and it goes away by itself once everything has been sent.
+let syncMeta = { fromCache: false, pending: false };
+let offlineTimer = null;
+const outOfTouch = () => !!user && (!navigator.onLine || syncMeta.fromCache || syncMeta.pending);
+function showOffline(on) { const n = $("#offline-note"); if (n) n.hidden = !on; }
+function updateConnection(meta) {
+  if (meta) syncMeta = { fromCache: !!meta.fromCache, pending: !!meta.hasPendingWrites };
+  if (!outOfTouch()) { clearTimeout(offlineTimer); offlineTimer = null; showOffline(false); return; }
+  if (!navigator.onLine) { showOffline(true); return; }
+  if (!offlineTimer) offlineTimer = setTimeout(() => { offlineTimer = null; showOffline(outOfTouch()); }, 4000);
+}
+window.addEventListener("online", () => updateConnection());
+window.addEventListener("offline", () => updateConnection());
+$("#offline-note")?.addEventListener("click", () => toast(
+  "Pagemarks can't reach the internet just now, so it's showing the copy saved on this device. " +
+  "You can keep using it. Anything you save or change is kept here, and reaches your other devices when you're back online."));
 
 // ---------- Live data ----------
 const metaRef = () => doc(db, "users", user.uid, "meta", "folders");
@@ -695,7 +754,10 @@ function startPagemarks() {
     if (!QUICK) syncFolders();
   }, (err) => console.error(err));
   if (QUICK) { startQuickPagemarks(); return; }
-  unsubPagemarks = onSnapshot(pmCol(), (snap) => {
+  // v196: also told when the connection or pending changes come and go (for "Offline")
+  unsubPagemarks = onSnapshot(pmCol(), { includeMetadataChanges: true }, (snap) => {
+    updateConnection(snap.metadata);
+    if (pmLoaded && !snap.docChanges().length) return;   // only the connection changed: nothing to redraw
     const everything = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
     pagemarks = everything.filter((b) => !b.deletedAt);
     trashed = everything.filter((b) => b.deletedAt);
@@ -722,8 +784,11 @@ async function startQuickPagemarks() {
   const found = new Map();
   if (n) {
     for (const q of [query(pmCol(), where("normUrl", "==", n), limit(5)), query(pmCol(), where("url", "==", QUICK.url), limit(5))]) {
-      try { (await getDocsFromServer(q)).forEach((d) => found.set(d.id, { id: d.id, ...d.data() })); }
-      catch (e) { console.error(e); }   // couldn't check: the form still opens, just without "Already saved"
+      // v196: on a weak connection, wait at most 3 seconds, then use what this device already knows
+      let got = null;
+      try { got = await Promise.race([getDocsFromServer(q), wait(3000).then(() => { throw new Error("slow"); })]); }
+      catch { try { got = await getDocsFromCache(q); } catch { /* nothing known here */ } }
+      if (got) got.forEach((d) => found.set(d.id, { id: d.id, ...d.data() }));   // couldn't check: the form still opens, just without "Already saved"
     }
   }
   pagemarks = [...found.values()].filter((b) => !b.deletedAt);   // Recently deleted doesn't count as saved
@@ -2666,6 +2731,24 @@ function openQuick() {
 function quickFinish(saved) {
   if (quickFinished) return;
   quickFinished = true;
+  if (saved && quickWaiting) {
+    // v196: saved on this device, but the database hasn't heard yet: say so, and keep the window
+    // open (closing it is fine; the Pagemark is sent the next time Pagemarks is open here).
+    $("#saved-title").textContent = "Saved on this device";
+    $("#saved-mark").hidden = false;
+    $("#saved-note").textContent = "Pagemarks can't reach the internet just now. Your Pagemark will reach your other devices once you're back online and Pagemarks is open here.";
+    document.body.classList.remove("quick");
+    showScreen("saved");
+    quickWaiting.then(() => {
+      $("#saved-title").textContent = "Saved to Pagemarks";
+      $("#saved-note").textContent = QUICK.src === "share" ? "You can go back to what you were reading." : "It's on your other devices now too. You can close this window.";
+    }, () => {
+      $("#saved-title").textContent = "Nothing was saved";
+      $("#saved-mark").hidden = true;
+      $("#saved-note").textContent = "Pagemarks couldn't save it. Please try again.";
+    });
+    return;
+  }
   if (QUICK.src === "ext") location.hash = "pm-done";   // the extension closes its window on this
   try { window.close(); } catch { /* ignore */ }
   setTimeout(() => {
@@ -2787,30 +2870,69 @@ $("#form-edit").addEventListener("submit", async (e) => {
 
   // Content rules: checked at the moment of saving
   const saveBtn = $("#btn-save");
+  if (saveBtn.disabled) return;   // v196: already checking or saving (a second tap or Enter)
   saveBtn.disabled = true; saveBtn.textContent = "Checking…";
   const verdict = await checkPagemark(data);
-  saveBtn.disabled = false; saveBtn.textContent = "Save";
-  if (!verdict.ok) { await refuse(1, undefined, verdict.why === "test" ? "" : hostOf(data.url)); return; }
-
-  try {
-    if (editingId) {
-      const before = pagemarks.find((x) => x.id === editingId);
-      if (before && (before.folder || "") !== data.folder) data.folderMovedAt = serverTimestamp();
-      if (before && normalizeUrl(before.url) !== data.normUrl) { data.link = { status: "pending" }; data.markedBroken = false; data.confirmedWorking = null; data.riskOk = null; data.changeOk = null; }
-      await updateDoc(doc(pmCol(), editingId), data);
-      
-    } else {
-      const ref = doc(pmCol());
-      await setDoc(ref, { ...data, createdAt: serverTimestamp(), ...(data.folder ? { folderMovedAt: serverTimestamp() } : {}) });
-      
-    }
-    quickSaved = true;
-    dlgEdit.close();
-  } catch (err) {
-    console.error(err);
-    toast("Could not save. Are you online?");
+  if (!verdict.ok) {
+    saveBtn.disabled = false; saveBtn.textContent = "Save";
+    await refuse(1, undefined, verdict.why === "test" ? "" : hostOf(data.url));
+    return;
   }
+
+  // v196: the form closes as soon as the Pagemark is stored on this device; it doesn't wait for the
+  // database to confirm. On a weak connection that confirmation can take a long time, or come only
+  // once you're back online, and waiting for it left the window sitting there with Save ready to
+  // tap again (each tap made another copy).
+  saveBtn.textContent = "Saving…";
+  const label = data.title || hostOf(data.url);
+  let ref, write;
+  if (editingId) {
+    const before = pagemarks.find((x) => x.id === editingId);
+    if (before && (before.folder || "") !== data.folder) data.folderMovedAt = serverTimestamp();
+    if (before && normalizeUrl(before.url) !== data.normUrl) { data.link = { status: "pending" }; data.markedBroken = false; data.confirmedWorking = null; data.riskOk = null; data.changeOk = null; }
+    ref = doc(pmCol(), editingId);
+    write = () => updateDoc(ref, data);
+  } else {
+    ref = doc(pmCol());
+    write = () => setDoc(ref, { ...data, createdAt: serverTimestamp(), ...(data.folder ? { folderMovedAt: serverTimestamp() } : {}) });
+  }
+  const w = writeOnDevice(ref, write);
+  w.server.catch((err) => {
+    console.error(err);
+    if (!(QUICK && quickFinished)) toast(`“${label}” couldn't be saved. Please try again.`);   // the save window says so itself
+  });
+  const local = await w.local;
+  saveBtn.disabled = false; saveBtn.textContent = "Save";
+  if (!local) { toast("Could not save. Please try again."); return; }
+
+  if (QUICK) {
+    // The small save window closes itself once the database has the Pagemark. If it hasn't heard
+    // back within a few seconds, it stays open and says the Pagemark is saved on this device.
+    const heard = await Promise.race([w.server.then(() => "ok", () => "failed"), wait(3000).then(() => "waiting")]);
+    if (heard === "failed") return;              // the message above says so; the form stays open
+    quickWaiting = heard === "waiting" ? w.server : null;
+  }
+  quickSaved = true;
+  dlgEdit.close();
 });
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Starts a write and reports two moments: local = it's stored on this device (true), or it failed
+// at once (false); server = the database has it. Firestore keeps the write on the device either way
+// and sends it whenever the connection allows.
+function writeOnDevice(ref, write) {
+  let server;
+  try { server = write(); } catch (e) { server = Promise.reject(e); }
+  const local = new Promise((resolve) => {
+    let unsub = null, done = false;
+    const finish = (ok) => { if (done) return; done = true; if (unsub) unsub(); resolve(ok); };
+    server.then(() => finish(true), () => finish(false));
+    // A listener started after the write sees the device's copy, which already includes it
+    unsub = onSnapshot(ref, { includeMetadataChanges: true }, (s) => { if (s.exists()) finish(true); }, () => {});
+    if (done && unsub) unsub();
+  });
+  return { local, server };
+}
 
 // Deleting one Pagemark doesn't ask first: it goes to Recently deleted, with Undo right there.
 const goneMsg = (b) => `“${plainTitle(b.title) || hostOf(b.url)}” moved to Recently deleted.`;
@@ -2831,25 +2953,32 @@ const HEALTH_VIEWS = ["ok", "broken", "moved", "unknown", "unsafe", "changed", "
 const msOf = (t) => (t && t.toMillis ? t.toMillis() : 0);
 const eraseDate = (b) => new Date(msOf(b.deletedAt) + TRASH_DAYS * 864e5);
 
-async function writeAll(list, fn) {
+// v196: all the batches are handed over at once, so they're all stored on this device straight away
+// (before, offline, only the first 400 were, because each waited for the database to confirm).
+// The promise is the database's confirmation.
+function writeAll(list, fn) {
+  const commits = [];
   for (let i = 0; i < list.length; i += 400) {
     const batch = writeBatch(db);
     for (const b of list.slice(i, i + 400)) fn(batch, doc(pmCol(), b.id), b);
-    await batch.commit();
+    commits.push(batch.commit());
   }
+  return Promise.all(commits);
 }
 async function trashPagemarks(list, msg) {
   if (!list.length) return;
-  try { await writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: serverTimestamp() })); }
-  catch (e) { console.error(e); toast("Couldn't delete. Are you online?"); return; }
+  // v196: Undo shows straight away; it doesn't wait for the database (which can take a while offline)
   const ids = new Set(list.map((b) => b.id));
-  if (msg) showUndo(msg, () => restorePagemarks(trashed.filter((b) => ids.has(b.id)), null));
+  const sent = writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: serverTimestamp() }));
+  sent.catch((e) => { console.error(e); hideUndo(); toast("Couldn't delete. Please try again."); });
+  if (msg) showUndo(msg, () => restorePagemarks(list.filter((b) => ids.has(b.id)), null));
   try { await dropEmptiedFolders(list); } catch (e) { console.error(e); }
 }
 async function restorePagemarks(list, msg) {
   if (!list.length) return;
-  try { await writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: null })); }
-  catch (e) { console.error(e); toast("Couldn't restore. Are you online?"); return; }
+  // v196: like deleting, this doesn't wait for the database before saying it's done
+  writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: null }))
+    .catch((e) => { console.error(e); hideUndo(); toast("Couldn't restore. Please try again."); });
   if (msg) showUndo(msg, null);
 }
 async function eraseForGood(list) {
@@ -3922,7 +4051,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "195";
+const APP_VERSION = "196";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

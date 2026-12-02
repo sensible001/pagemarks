@@ -1634,3 +1634,15 @@ body:has(#undo-bar:not([hidden])) .main { padding-bottom: 5.5rem; }
 .update-bar .ub-sub { color: var(--muted); }
 .update-bar:not([hidden]) ~ .toast { bottom: 6rem; }
 body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
+
+/* ---------- v196: "Offline" beside the page heading ----------
+   Small and quiet: a muted outline, the same size as the holiday line. Click it for the details. */
+.offline-note {
+  align-self: center; margin-right: auto; padding: 0.12rem 0.6rem;
+  font: inherit; font-size: 0.9rem; line-height: 1.4; color: var(--muted);
+  background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer;
+}
+.offline-note[hidden] { display: none; }
+.offline-note:hover { color: var(--ink); border-color: var(--muted); }
+.offline-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.main-head:has(.holiday-line:not([hidden])) .offline-note { margin-right: 0; }

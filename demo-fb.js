@@ -104,21 +104,26 @@ const DENIED = () => Object.assign(new Error("Not allowed in the demo"), { code:
 const mine = (path) => path.startsWith("users/demo") || path.startsWith("librarian/") || path.startsWith("allowlist/" + GUEST.toLowerCase());
 const realPath = (path) => path.replace(/^users\/[^/]+/, "users/demo");
 
+// Everything in the demo is "on this device" and "sent" at once (the real database reports both)
+const META = { fromCache: false, hasPendingWrites: false };
 function snap(ref) {
   const path = realPath(ref.path);
   if (ref.kind === "doc") {
     const d = store[path];
-    return { exists: () => !!d, data: () => (d ? copy(d) : undefined), id: path.split("/").pop(), ref };
+    return { exists: () => !!d, data: () => (d ? copy(d) : undefined), id: path.split("/").pop(), ref, metadata: META };
   }
   const depth = path.split("/").length + 1;
   const docs = Object.keys(store).filter((k) => k.startsWith(path + "/") && k.split("/").length === depth)
     .filter((k) => (ref.filters || []).every(([f, op, v]) => op === "==" && store[k][f] === v))
     .map((k) => ({ id: k.split("/").pop(), data: () => copy(store[k]), ref: { kind: "doc", path: k } }));
-  return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f) };
+  return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f),
+           metadata: META, docChanges: () => docs };
 }
 const notify = () => { save(); for (const l of listeners) { try { l.cb(snap(l.ref)); } catch (e) { console.error(e); } } };
 
-export const onSnapshot = (ref, cb, onError) => {
+export const onSnapshot = (ref, ...args) => {
+  if (args[0] && typeof args[0] === "object") args.shift();   // options, e.g. { includeMetadataChanges: true }
+  const [cb, onError] = args;
   if (ref.path === "allowlist" || (!mine(realPath(ref.path)) && ref.path !== "users")) {
     setTimeout(() => onError && onError(DENIED()), 0);
     return () => {};
@@ -131,6 +136,7 @@ export const onSnapshot = (ref, cb, onError) => {
 export const getDoc = async (ref) => snap(ref);
 export const getDocFromServer = async (ref) => snap(ref);
 export const getDocsFromServer = async (ref) => { if (ref.path === "allowlist") throw DENIED(); return snap(ref); };
+export const getDocsFromCache = async (ref) => snap(ref);
 
 function apply(path, data, merge) {
   path = realPath(path);
