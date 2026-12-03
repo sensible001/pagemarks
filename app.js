@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=206";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=206";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=207";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=207";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -717,7 +717,20 @@ function saveHomeWideList(list) {
   render();
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
-function saveHomeWide(path, at) {   // at: "top" | "bottom" | null (not wide)
+// v207: a card on Home is Regular (1 column), Wide (2 columns, in the flow) or Full width (above or below the others).
+// homeWide holds the Wide ones as { p, span: 2, cols } and the Full width ones as { p, at: "top" | "bottom", cols }.
+const isFullWidth = (w) => !!w && (w.at === "top" || w.at === "bottom");
+const isSpan2 = (w) => !!w && w.span === 2 && !isFullWidth(w);
+function saveHomeSize(path, size) {   // "regular" | "wide" | "full"
+  const old = homeWideOf(path);
+  const cols = old && old.cols ? { cols: size === "wide" ? Math.min(old.cols, 2) : old.cols } : {};
+  homeWide = homeWide.filter((w) => w.p !== path);
+  if (size === "wide") homeWide.push({ p: path, span: 2, ...cols });
+  if (size === "full") homeWide.push({ p: path, at: isFullWidth(old) ? old.at : "top", ...cols });
+  render();
+  return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
+}
+function saveHomeWide(path, at) {   // a Full width card: at "top" | "bottom"
   const old = homeWideOf(path);
   homeWide = homeWide.filter((w) => w.p !== path);
   if (at) homeWide.push(old && old.cols ? { p: path, at, cols: old.cols } : { p: path, at });   // keeps its columns
@@ -730,7 +743,7 @@ function saveHomeWideCols(path, cols) {
   render();
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
-const wideCols = (w) => [1, 2, 3].includes(w && w.cols) ? w.cols : 2;
+const wideCols = (w) => { const c = [1, 2, 3].includes(w && w.cols) ? w.cols : 2; return isSpan2(w) ? Math.min(c, 2) : c; };
 const homePinned = (path) => homePins.includes(path);
 async function toggleHomePin(path) {
   const on = !homePinned(path);
@@ -2040,20 +2053,23 @@ function renderHome(items) {
   const cards = names.map((g) => {
     const list = homeItemOrder(groups.get(g));
     const parts = g ? g.split(" / ") : ["Unfiled"];
+    // A pinned folder with nothing starred only shows in Organize; the calm view stays clean
+    const wide = g && list.length ? homeWideOf(g) : null;
+    const full = isFullWidth(wide), span2 = isSpan2(wide);
     const heading = el("h3", { class: "home-group-title", "aria-level": "2", title: g || "Unfiled" }, folderIcon(),
       el("span", { class: "hg-name" },
         parts.length > 1 ? el("span", { class: "hg-parent", text: parts.slice(0, -1).join(" / ") + " / " }) : null,
         parts[parts.length - 1]),
-      g ? homePinButton(g) : null);
+      g && !full ? homePinButton(g) : null);   // a Full width card is placed with Above / Below instead
     if (g) heading.addEventListener("click", () => setView({ type: "folder", value: g }));
     const body = list.length ? el("ul", { class: "home-list" }, ...list.map(homeTile))
       : el("p", { class: "home-hint", text: "Nothing starred here yet. Open this folder and click ☆ on the Pagemarks you want on Home." });
-    // A pinned folder with nothing starred only shows in Organize; the calm view stays clean
-    const wide = g && list.length ? homeWideOf(g) : null;
-    const card = el("section", { class: "home-group" + (g ? " linked" : "") + (list.length ? "" : " edit-only") + (wide ? " wide c" + wideCols(wide) : "") },
+    const card = el("section", { class: "home-group" + (g ? " linked" : "") + (list.length ? "" : " edit-only") +
+      (full ? " wide c" + wideCols(wide) : span2 ? " span2 c" + wideCols(wide) : "") },
       heading, body, g && list.length ? homeWideControls(g) : null);
     card._empty = !list.length;
-    card._wide = wide ? wide.at : null;
+    card._wide = full ? wide.at : null;
+    card._span = span2 ? 2 : 1;
     return card;
   });
   layoutHome(box, cards);
@@ -2068,49 +2084,99 @@ function homeColumnCount(box) {
   const w = box.clientWidth || box.parentElement.clientWidth || 800;
   return Math.max(1, Math.min(3, Math.floor((w + 16) / (250 + 16))));
 }
-// Organize only: Wide on any folder card, then where the wide card goes (Top or Bottom of Home)
+// Organize only: Regular · Wide · Full width on any folder card; then, for a Full width card,
+// Above the others / Below the others; and for Wide or Full width, how many columns its Pagemarks use
 function homeWideControls(g) {
   const w = homeWideOf(g);
-  const save = (at) => (e) => {
-    e.stopPropagation();
-    saveHomeWide(g, at).catch((err) => { console.error(err); toast("Couldn't save that. Please try again."); });
-  };
-  const btn = (text, on, at, title) => el("button", { type: "button", class: "btn small hw-btn" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", title, text, onclick: save(at) });
-  return el("div", { class: "hw-controls edit-only" },
-    btn("Wide", !!w, w ? null : "top", w ? "Show this card in a column like the others" : "Show this card across the whole width of Home"),
-    w ? btn("Top", w.at === "top", "top", "Put this wide card above the others") : null,
-    w ? btn("Bottom", w.at === "bottom", "bottom", "Put this wide card below the others") : null,
-    w ? el("span", { class: "hw-cols", role: "group", "aria-label": "Columns in this wide card" },
-      el("span", { class: "hw-label", text: "Columns" }),
-      ...[1, 2, 3].map((n) => el("button", { type: "button", class: "btn small hw-btn hw-n" + (wideCols(w) === n ? " on" : ""),
-        "aria-pressed": wideCols(w) === n ? "true" : "false", title: n === 1 ? "List these Pagemarks in 1 column" : `List these Pagemarks in ${n} columns`, text: String(n),
-        onclick: (e) => { e.stopPropagation(); saveHomeWideCols(g, n).catch((err) => { console.error(err); toast("Couldn't save that. Please try again."); }); } }))) : null);
+  const size = isFullWidth(w) ? "full" : isSpan2(w) ? "wide" : "regular";
+  const fail = (err) => { console.error(err); toast("Couldn't save that. Please try again."); };
+  const btn = (text, on, title, run) => el("button", { type: "button", class: "btn small hw-btn" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", title, text,
+    onclick: (e) => { e.stopPropagation(); if (!on) run().catch(fail); } });
+  const sizes = el("span", { class: "hw-group", role: "group", "aria-label": "Card width" },
+    btn("Regular", size === "regular", "One column, like most cards", () => saveHomeSize(g, "regular")),
+    btn("Wide", size === "wide", "Two columns wide, in with the other cards", () => saveHomeSize(g, "wide")),
+    btn("Full width", size === "full", "Across the whole width of Home, above or below the other cards", () => saveHomeSize(g, "full")));
+  const place = size === "full" ? el("span", { class: "hw-group hw-sep", role: "group", "aria-label": "Where this card goes" },
+    btn("Above the others", w.at === "top", "Put this card above the other cards", () => saveHomeWide(g, "top")),
+    btn("Below the others", w.at === "bottom", "Put this card below the other cards", () => saveHomeWide(g, "bottom"))) : null;
+  const cols = size === "regular" ? null : el("span", { class: "hw-group hw-sep hw-cols", role: "group", "aria-label": "Columns in this card" },
+    el("span", { class: "hw-label", text: "Columns" }),
+    ...(size === "wide" ? [1, 2] : [1, 2, 3]).map((n) => btn(String(n), wideCols(w) === n,
+      n === 1 ? "List these Pagemarks in 1 column" : `List these Pagemarks in ${n} columns`, () => saveHomeWideCols(g, n))));
+  return el("div", { class: "hw-controls edit-only" }, sizes, place, cols);
 }
 
+// v207: the flow is a grid of small rows, so a Wide card can span two columns. Where each card goes is
+// decided once, from its height in the calm view (so nothing jumps when you switch to Organize); its exact
+// position then follows its real height, and is redone whenever a card changes size.
+// A Wide card that leaves a space above it in one column lets a later card drop into that space if it fits.
+const HOME_ROW = 4, HOME_GAP = 16;
+let homeObserver = null;
+function homePlan(heights, spans, n) {
+  const colH = new Array(n).fill(0), gaps = [], plan = [];
+  heights.forEach((h, i) => {
+    const s = spans[i];
+    if (s === 1) {
+      const gi = gaps.findIndex((g) => g.bottom - g.top >= h + HOME_GAP);
+      if (gi >= 0) { plan.push({ col: gaps[gi].col, gap: true }); gaps[gi].top += h + HOME_GAP; return; }
+      const k = colH.indexOf(Math.min(...colH));
+      plan.push({ col: k, gap: false }); colH[k] += h + HOME_GAP; return;
+    }
+    let best = 0, by = Infinity;
+    for (let c = 0; c + s <= n; c++) { const t = Math.max(...colH.slice(c, c + s)); if (t < by) { by = t; best = c; } }
+    for (let k = best; k < best + s; k++) { if (colH[k] < by) gaps.push({ col: k, top: colH[k], bottom: by }); colH[k] = by + h + HOME_GAP; }
+    plan.push({ col: best, gap: false });
+  });
+  return plan;
+}
+function homePlace(cards, plan, spans, n) {
+  const colH = new Array(n).fill(0), gaps = [];
+  cards.forEach((c, i) => {
+    const h = c.offsetHeight, s = spans[i], p = plan[i];
+    let y;
+    if (s === 1) {
+      const gi = p.gap ? gaps.findIndex((g) => g.col === p.col && g.bottom - g.top >= h + HOME_GAP) : -1;
+      if (gi >= 0) { y = gaps[gi].top; gaps[gi].top += h + HOME_GAP; }
+      else { y = colH[p.col]; colH[p.col] += h + HOME_GAP; }
+    } else {
+      y = Math.max(...colH.slice(p.col, p.col + s));
+      for (let k = p.col; k < p.col + s; k++) { if (colH[k] < y) gaps.push({ col: k, top: colH[k], bottom: y }); colH[k] = y + h + HOME_GAP; }
+    }
+    c.style.gridColumn = `${p.col + 1} / span ${s}`;
+    c.style.gridRow = `${Math.round(y / HOME_ROW) + 1} / span ${Math.max(1, Math.ceil((h + HOME_GAP) / HOME_ROW))}`;
+  });
+}
 function layoutHome(box, cards) {
   const n = homeColumnCount(box);
   homeCols = n;
-  const cols = Array.from({ length: n }, () => el("div", { class: "home-col" }));
-  // Wide cards get their own full-width rows above or below the columns, with their Pagemarks in 1, 2 or 3 columns
+  // Full width cards get their own rows above or below the others
   const top = cards.filter((c) => c._wide === "top"), bottom = cards.filter((c) => c._wide === "bottom");
   cards = cards.filter((c) => !c._wide);
+  const flow = [...cards.filter((c) => !c._empty), ...cards.filter((c) => c._empty)];   // Organize-only cards go last
+  const spans = flow.map((c) => (c._span === 2 && n >= 2 ? 2 : 1));   // two columns on screen: a Wide card fills the width
+  const grid = el("div", { class: "home-cols", style: `--home-n: ${n}` }, ...flow);
   box.replaceChildren(
     top.length ? el("div", { class: "home-wide" }, ...top) : "",
-    el("div", { class: "home-cols" }, ...cols),
+    grid,
     bottom.length ? el("div", { class: "home-wide" }, ...bottom) : "");
-  const normal = cards.filter((c) => !c._empty);
-  const empties = cards.filter((c) => c._empty);
-  // Measure each card at column width, as it looks in the calm view, then deal them out.
-  // (Measured in one step, before the page is drawn, so nothing flickers.)
-  cols[0].append(...normal);
+  flow.forEach((c, i) => { c.style.gridColumn = `span ${spans[i]}`; c.style.gridRow = "auto"; });
+  // Decide from the calm view's heights, measured in one step before the page is drawn, so nothing flickers
   const organizing = document.body.classList.contains("editing");
   if (organizing) document.body.classList.remove("editing");
-  const heights = normal.map((c) => c.offsetHeight);
+  const plan = homePlan(flow.map((c) => (c._empty ? 0 : c.offsetHeight)), spans, n);
   if (organizing) document.body.classList.add("editing");
-  const colH = new Array(n).fill(0);
-  const shortest = () => colH.indexOf(Math.min(...colH));
-  normal.forEach((c, i) => { const k = shortest(); cols[k].append(c); colH[k] += heights[i] + 16; });
-  for (const c of empties) cols[shortest()].append(c);
+  homePlace(flow, plan, spans, n);
+  // Keep positions right when a card changes height (Organize, a font loading, a long title wrapping)
+  if (homeObserver) homeObserver.disconnect();
+  if (window.ResizeObserver) {
+    let queued = false;
+    homeObserver = new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; if (grid.isConnected) homePlace(flow, plan, spans, n); });
+    });
+    flow.forEach((c) => homeObserver.observe(c));
+  }
 }
 let homeResizeTimer = null;
 window.addEventListener("resize", () => {
@@ -4021,7 +4087,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "206";
+const APP_VERSION = "207";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
