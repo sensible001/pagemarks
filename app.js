@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=212";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=212";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=213";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=213";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -4094,7 +4094,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "212";
+const APP_VERSION = "213";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
