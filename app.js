@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=203";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=203";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=204";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=204";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -1154,8 +1154,6 @@ function renderMain() {
   renderHoliday();
   $("#folder-tools").hidden = view.type !== "folder" || !!$("#search").value.trim();
   if (view.type === "folder") {
-    $("#folder-pin").textContent = homePinned(view.value) ? "Unpin from Home" : "Pin on Home";
-    $("#folder-pin").classList.toggle("on", homePinned(view.value));
   }
   $("#folder-delete").hidden = !(view.type === "folder" && !pagemarks.some((b) => b.folder && isInside(b.folder, view.value)));
   // v199: every suggestion is reviewed on one Suggestions page
@@ -1669,7 +1667,6 @@ $("#folder-delete").addEventListener("click", async () => {
   setView(parentOf(path) ? { type: "folder", value: parentOf(path) } : { type: "all", value: null });
 });
 $("#folder-rename").addEventListener("click", () => openFolderDialog("rename"));
-$("#folder-pin").addEventListener("click", () => { if (view.type === "folder") toggleHomePin(view.value).catch((e) => { console.error(e); toast("Couldn't save that. Please try again."); }); });
 $("#folder-cancel").addEventListener("click", () => dlgFolder.close());
 
 $("#form-folder").addEventListener("submit", async (e) => {
@@ -1878,20 +1875,15 @@ function pinIcon() {
   return s;
 }
 
-function homePinIcon() {
-  const s = pinIcon();
-  s.title = "Pinned to the top of Home";
-  s.classList.add("home-pin");
-  return s;
-}
-
-// On Home, Pin / Unpin appears on each folder card only in Organize; the calm view stays clean
+// On Home, Move to top / Move back appears on each folder card only in Organize; the calm view stays clean.
+// (Stored as homePins, as before, so cards moved to the top earlier stay there.)
+const UP_ARROW = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="up-arrow"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
 function homePinButton(g) {
   const on = homePinned(g);
   const btn = el("button", { type: "button", class: "btn small edit-only hg-pin" + (on ? " on" : ""),
-    title: on ? "Unpin from the top of Home" : "Pin this folder to the top of Home",
-    "aria-label": (on ? "Unpin " : "Pin ") + g + (on ? " from the top of Home" : " to the top of Home"),
-    text: on ? "Unpin" : "Pin" });
+    title: on ? "Put this card back in A–Z order" : "Move this card to the top of Home",
+    "aria-label": on ? "Move " + g + " back into A–Z order on Home" : "Move " + g + " to the top of Home" });
+  if (on) btn.textContent = "Move back"; else btn.innerHTML = UP_ARROW + "Move to top";
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleHomePin(g).catch((err) => { console.error(err); toast("Couldn't save that. Please try again."); });
@@ -4014,7 +4006,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "203";
+const APP_VERSION = "204";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

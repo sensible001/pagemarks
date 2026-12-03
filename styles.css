@@ -734,8 +734,9 @@ body:not(.editing) .bm { grid-template-columns: 36px 1fr auto; }
 .home-hint { margin: 0.2rem 0 0.1rem; font-size: 0.92rem; font-style: italic; color: var(--muted); line-height: 1.45; }
 /* Negative margins so showing the button in Organize doesn't push the card's rule down */
 /* "Unpin" (already pinned) gets a soft green fill so pinned folders stand out in Organize */
-.hg-pin.on, #folder-pin.on { background: var(--pin-bg); border-color: var(--green-line-2); color: var(--accent); }
-.hg-pin.on:hover, #folder-pin.on:hover { background: var(--pin-hover); }
+.hg-pin.on { background: var(--pin-bg); border-color: var(--green-line-2); color: var(--accent); }
+.hg-pin.on:hover { background: var(--pin-hover); }
+.hg-pin .up-arrow { vertical-align: -1px; margin-right: 0.25rem; }
 .hg-pin { margin: -0.4rem 0 -0.4rem auto; flex: none; padding: 0.15rem 0.6rem; font-size: 0.82rem; line-height: 1.3; align-self: center; min-width: 4.1rem; }
 
 #view-title .home-pin { margin-left: 0.15rem; vertical-align: 0.1em; }
