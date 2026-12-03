@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=201";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=201";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=202";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=202";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -337,7 +337,8 @@ function rememberedOk(uid) {
 }
 function rememberOk(uid, admin) { try { localStorage.setItem(OK_KEY, JSON.stringify({ uid, admin: !!admin })); } catch { /* ignore */ } }
 function forgetOk() { try { localStorage.removeItem(OK_KEY); } catch { /* ignore */ } }
-const doSignOut = () => { forgetOk(); return signOut(auth); };
+// v202: also tells the browser button, which then clears its copy of your Home and library
+const doSignOut = () => { forgetOk(); try { buttonPost({ type: "signed-out" }); } catch { /* no button */ } return signOut(auth); };
 $("#btn-retry-offline").addEventListener("click", () => location.reload());
 $("#btn-signout").addEventListener("click", () => { $("#dlg-settings").close(); doSignOut(); });
 $("#btn-signout-ni").addEventListener("click", doSignOut);
@@ -4013,7 +4014,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "201";
+const APP_VERSION = "202";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
