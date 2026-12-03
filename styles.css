@@ -1685,4 +1685,4 @@ body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
 .lr-group-actions .rv-change { margin-right: 0.4rem; }
 
 /* v211: under Sign in with Google: you don't need Gmail */
-.signin-note { margin: 1rem auto 0; max-width: 30rem; font-size: 0.92rem; line-height: 1.5; }
+#screen-signin .signin-note { margin: 1.5rem auto 0; max-width: 30rem; font-size: 0.92rem; line-height: 1.5; }
