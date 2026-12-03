@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=207";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=207";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=208";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=208";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -718,15 +718,16 @@ function saveHomeWideList(list) {
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
 // v207: a card on Home is Regular (1 column), Wide (2 columns, in the flow) or Full width (above or below the others).
-// homeWide holds the Wide ones as { p, span: 2, cols } and the Full width ones as { p, at: "top" | "bottom", cols }.
-const isFullWidth = (w) => !!w && (w.at === "top" || w.at === "bottom");
+// homeWide holds the Wide ones as { p, span: 2, cols } and the Full width ones as { p, full: true, cols }.
+// v208: a Full width card goes above the others when moved to top, and below them when not.
+const isFullWidth = (w) => !!w && (w.full === true || w.at === "top" || w.at === "bottom");
 const isSpan2 = (w) => !!w && w.span === 2 && !isFullWidth(w);
 function saveHomeSize(path, size) {   // "regular" | "wide" | "full"
   const old = homeWideOf(path);
   const cols = old && old.cols ? { cols: size === "wide" ? Math.min(old.cols, 2) : old.cols } : {};
   homeWide = homeWide.filter((w) => w.p !== path);
   if (size === "wide") homeWide.push({ p: path, span: 2, ...cols });
-  if (size === "full") homeWide.push({ p: path, at: isFullWidth(old) ? old.at : "top", ...cols });
+  if (size === "full") homeWide.push({ p: path, full: true, ...cols });
   render();
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
@@ -773,6 +774,14 @@ function startPagemarks() {
     extraFolders = s.exists() ? (s.data().paths || []) : [];
     homePins = s.exists() ? (s.data().homePins || []) : [];
     homeWide = s.exists() ? (s.data().homeWide || []) : [];
+    // v208: Full width cards used to have their own Above / Below; now Move to top decides (moved: above, not: below)
+    if (!QUICK && homeWide.some((w) => w.at === "top" || w.at === "bottom")) {
+      const pins = homePins.filter((p) => !homeWide.some((w) => w.p === p && w.at === "bottom"));
+      for (const w of homeWide) if (w.at === "top" && !pins.includes(w.p)) pins.push(w.p);
+      homePins = pins;
+      homeWide = homeWide.map(({ at, ...w }) => (at === "top" || at === "bottom" ? { ...w, full: true } : w));
+      setDoc(metaRef(), { homePins, homeWide, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+    }
     metaLoaded = true;
     render();
     if (!QUICK) syncFolders();
@@ -1901,11 +1910,12 @@ function pinIcon() {
 // On Home, Move to top / Move back appears on each folder card only in Organize; the calm view stays clean.
 // (Stored as homePins, as before, so cards moved to the top earlier stay there.)
 const UP_ARROW = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="up-arrow"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
-function homePinButton(g) {
+function homePinButton(g, full) {
   const on = homePinned(g);
+  const back = full ? "below the other cards" : "back in A–Z order";
   const btn = el("button", { type: "button", class: "btn small edit-only hg-pin" + (on ? " on" : ""),
-    title: on ? "Put this card back in A–Z order" : "Move this card to the top of Home",
-    "aria-label": on ? "Move " + g + " back into A–Z order on Home" : "Move " + g + " to the top of Home" });
+    title: on ? "Put this card " + back : (full ? "Put this card above the other cards" : "Move this card to the top of Home"),
+    "aria-label": on ? "Move " + g + " " + back : "Move " + g + " to the top of Home" });
   if (on) btn.textContent = "Move back"; else btn.innerHTML = UP_ARROW + "Move to top";
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2060,7 +2070,7 @@ function renderHome(items) {
       el("span", { class: "hg-name" },
         parts.length > 1 ? el("span", { class: "hg-parent", text: parts.slice(0, -1).join(" / ") + " / " }) : null,
         parts[parts.length - 1]),
-      g && !full ? homePinButton(g) : null);   // a Full width card is placed with Above / Below instead
+      g ? homePinButton(g, full) : null);
     if (g) heading.addEventListener("click", () => setView({ type: "folder", value: g }));
     const body = list.length ? el("ul", { class: "home-list" }, ...list.map(homeTile))
       : el("p", { class: "home-hint", text: "Nothing starred here yet. Open this folder and click ☆ on the Pagemarks you want on Home." });
@@ -2068,7 +2078,7 @@ function renderHome(items) {
       (full ? " wide c" + wideCols(wide) : span2 ? " span2 c" + wideCols(wide) : "") },
       heading, body, g && list.length ? homeWideControls(g) : null);
     card._empty = !list.length;
-    card._wide = full ? wide.at : null;
+    card._wide = full ? (homePinned(g) ? "top" : "bottom") : null;   // moved to top: above the others; if not, below
     card._span = span2 ? 2 : 1;
     return card;
   });
@@ -2084,8 +2094,8 @@ function homeColumnCount(box) {
   const w = box.clientWidth || box.parentElement.clientWidth || 800;
   return Math.max(1, Math.min(3, Math.floor((w + 16) / (250 + 16))));
 }
-// Organize only: Regular · Wide · Full width on any folder card; then, for a Full width card,
-// Above the others / Below the others; and for Wide or Full width, how many columns its Pagemarks use
+// Organize only: Regular · Wide · Full width on any folder card; and for Wide or Full width, how many
+// columns its Pagemarks use. (Where a Full width card goes follows Move to top: above the others, or below.)
 function homeWideControls(g) {
   const w = homeWideOf(g);
   const size = isFullWidth(w) ? "full" : isSpan2(w) ? "wide" : "regular";
@@ -2095,15 +2105,12 @@ function homeWideControls(g) {
   const sizes = el("span", { class: "hw-group", role: "group", "aria-label": "Card width" },
     btn("Regular", size === "regular", "One column, like most cards", () => saveHomeSize(g, "regular")),
     btn("Wide", size === "wide", "Two columns wide, in with the other cards", () => saveHomeSize(g, "wide")),
-    btn("Full width", size === "full", "Across the whole width of Home, above or below the other cards", () => saveHomeSize(g, "full")));
-  const place = size === "full" ? el("span", { class: "hw-group hw-sep", role: "group", "aria-label": "Where this card goes" },
-    btn("Above the others", w.at === "top", "Put this card above the other cards", () => saveHomeWide(g, "top")),
-    btn("Below the others", w.at === "bottom", "Put this card below the other cards", () => saveHomeWide(g, "bottom"))) : null;
+    btn("Full width", size === "full", "Across the whole width of Home: above the other cards if moved to top, below them if not", () => saveHomeSize(g, "full")));
   const cols = size === "regular" ? null : el("span", { class: "hw-group hw-sep hw-cols", role: "group", "aria-label": "Columns in this card" },
     el("span", { class: "hw-label", text: "Columns" }),
     ...(size === "wide" ? [1, 2] : [1, 2, 3]).map((n) => btn(String(n), wideCols(w) === n,
       n === 1 ? "List these Pagemarks in 1 column" : `List these Pagemarks in ${n} columns`, () => saveHomeWideCols(g, n))));
-  return el("div", { class: "hw-controls edit-only" }, sizes, place, cols);
+  return el("div", { class: "hw-controls edit-only" }, sizes, cols);
 }
 
 // v207: the flow is a grid of small rows, so a Wide card can span two columns. Where each card goes is
@@ -4087,7 +4094,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "207";
+const APP_VERSION = "208";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
