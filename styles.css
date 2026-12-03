@@ -148,6 +148,9 @@ textarea { resize: vertical; }
 }
 
 .sidebar { position: sticky; top: 76px; align-self: start; max-height: calc(100vh / var(--z, 1) - 96px); overflow-y: auto; }
+/* v209: some of the gap moved inside the sidebar, so its scrollbar doesn't touch the buttons (Home doesn't move) */
+@media (min-width: 761px) { .layout { grid-template-columns: 252px 1fr; gap: 1.25rem; } .sidebar { padding-right: 0.75rem; } }
+html.mw760 .sidebar { padding-right: 0; }
 .sidebar h3:first-of-type { margin-top: 1.75rem; }
 
 .nav-list { list-style: none; margin: 0; padding: 0; }
