@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=199";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=199";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=200";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=200";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -3815,12 +3815,12 @@ async function askLibrarian() {
   const dlg = $("#dlg-libchoice");
   $("#libc-unfiled").disabled = !n;
   $("#libc-unfiled-text").textContent = n
-    ? (n === 1 ? "A folder for your Unfiled Pagemark."
-      : n > 2000 ? `A folder for 2,000 of your ${n.toLocaleString()} Unfiled Pagemarks (2,000 at a time).`
-      : `A folder for each of your ${n.toLocaleString()} Unfiled Pagemarks, up to 2,000 at a time.`) + " Best after an import. Your folders are left as they are."
+    ? (n === 1 ? "A suggested folder for the one Pagemark that isn't in a folder yet."
+      : n > 2000 ? `A suggested folder for 2,000 of your ${n.toLocaleString()} Unfiled Pagemarks (the rest next time).`
+      : `A suggested folder for each of your ${n.toLocaleString()} Unfiled Pagemarks.`) + " Your folders are left as they are."
     : "Nothing to do: every Unfiled Pagemark already has a suggestion, or there are none.";
   $("#libc-library").disabled = !pagemarks.some((b) => b.folder);
-  $("#libc-note").textContent = librarian.left === 1 ? "Either one is the last time you can ask for now." : `Either one counts as one of your ${librarian.left}.`;
+  $("#libc-note").textContent = librarian.left === 1 ? "You can ask one more time." : `Either one counts as one of your ${librarian.left}.`;
   const choice = await new Promise((resolve) => {
     dlg.returnValue = "cancel";
     dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true });
@@ -4013,7 +4013,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "199";
+const APP_VERSION = "200";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
