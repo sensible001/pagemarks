@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=205";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=205";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=206";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=206";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -348,6 +348,8 @@ $("#btn-signout-ni").addEventListener("click", doSignOut);
 // page can apply them before it draws. Text size zooms the whole page, like Ctrl and + in a browser.
 const PREFS_KEY = "pm-prefs";
 let prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {}; } catch { return {}; } })();
+// v206: holidays start on (Civic, Everyday and all four faiths); anyone can untick them in Settings
+for (const k of ["civic", "everyday", "christian", "jewish", "muslim", "hindu"]) if (prefs[k] === undefined) prefs[k] = true;
 if (prefs.religious && prefs.christian === undefined) prefs.christian = true;   // the earlier single "Religious" box
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 function applyPrefs() {
@@ -386,7 +388,7 @@ async function loadPrefs() {
     if (snap.exists()) {
       const d = snap.data();
       prefs = { size: d.size, theme: d.theme, font: d.font, spacing: d.spacing };
-      for (const k of HOLIDAY_KINDS) prefs[k] = !!d[k];
+      for (const k of HOLIDAY_KINDS) prefs[k] = d[k] === undefined ? true : !!d[k];   // not chosen yet: on
       if (d.christian === undefined && d.religious) prefs.christian = true;   // the earlier single "Religious" box
       storePrefsLocally();
       applyPrefs();
@@ -716,11 +718,19 @@ function saveHomeWideList(list) {
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
 function saveHomeWide(path, at) {   // at: "top" | "bottom" | null (not wide)
+  const old = homeWideOf(path);
   homeWide = homeWide.filter((w) => w.p !== path);
-  if (at) homeWide.push({ p: path, at });
+  if (at) homeWide.push(old && old.cols ? { p: path, at, cols: old.cols } : { p: path, at });   // keeps its columns
   render();
   return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
 }
+// v206: a wide card lists its Pagemarks in 1, 2 or 3 columns (2 unless chosen)
+function saveHomeWideCols(path, cols) {
+  homeWide = homeWide.map((w) => w.p === path ? { ...w, cols } : w);
+  render();
+  return setDoc(metaRef(), { homeWide, updatedAt: serverTimestamp() }, { merge: true });
+}
+const wideCols = (w) => [1, 2, 3].includes(w && w.cols) ? w.cols : 2;
 const homePinned = (path) => homePins.includes(path);
 async function toggleHomePin(path) {
   const on = !homePinned(path);
@@ -2040,7 +2050,7 @@ function renderHome(items) {
       : el("p", { class: "home-hint", text: "Nothing starred here yet. Open this folder and click ☆ on the Pagemarks you want on Home." });
     // A pinned folder with nothing starred only shows in Organize; the calm view stays clean
     const wide = g && list.length ? homeWideOf(g) : null;
-    const card = el("section", { class: "home-group" + (g ? " linked" : "") + (list.length ? "" : " edit-only") + (wide ? " wide" : "") },
+    const card = el("section", { class: "home-group" + (g ? " linked" : "") + (list.length ? "" : " edit-only") + (wide ? " wide c" + wideCols(wide) : "") },
       heading, body, g && list.length ? homeWideControls(g) : null);
     card._empty = !list.length;
     card._wide = wide ? wide.at : null;
@@ -2069,14 +2079,19 @@ function homeWideControls(g) {
   return el("div", { class: "hw-controls edit-only" },
     btn("Wide", !!w, w ? null : "top", w ? "Show this card in a column like the others" : "Show this card across the whole width of Home"),
     w ? btn("Top", w.at === "top", "top", "Put this wide card above the others") : null,
-    w ? btn("Bottom", w.at === "bottom", "bottom", "Put this wide card below the others") : null);
+    w ? btn("Bottom", w.at === "bottom", "bottom", "Put this wide card below the others") : null,
+    w ? el("span", { class: "hw-cols", role: "group", "aria-label": "Columns in this wide card" },
+      el("span", { class: "hw-label", text: "Columns" }),
+      ...[1, 2, 3].map((n) => el("button", { type: "button", class: "btn small hw-btn hw-n" + (wideCols(w) === n ? " on" : ""),
+        "aria-pressed": wideCols(w) === n ? "true" : "false", title: n === 1 ? "List these Pagemarks in 1 column" : `List these Pagemarks in ${n} columns`, text: String(n),
+        onclick: (e) => { e.stopPropagation(); saveHomeWideCols(g, n).catch((err) => { console.error(err); toast("Couldn't save that. Please try again."); }); } }))) : null);
 }
 
 function layoutHome(box, cards) {
   const n = homeColumnCount(box);
   homeCols = n;
   const cols = Array.from({ length: n }, () => el("div", { class: "home-col" }));
-  // Wide cards get their own full-width rows above or below the columns, with their Pagemarks in two columns
+  // Wide cards get their own full-width rows above or below the columns, with their Pagemarks in 1, 2 or 3 columns
   const top = cards.filter((c) => c._wide === "top"), bottom = cards.filter((c) => c._wide === "bottom");
   cards = cards.filter((c) => !c._wide);
   box.replaceChildren(
@@ -4006,7 +4021,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "205";
+const APP_VERSION = "206";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

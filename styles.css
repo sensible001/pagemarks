@@ -1337,14 +1337,20 @@ body:not(.quick) .check-row .quick-only { display: none; }
 /* A wide card lists its Pagemarks in two columns, down the left first, then the right;
    one column on narrow screens */
 .home-group.wide .home-list { columns: 2; column-gap: 1.6rem; }
+.home-group.wide.c1 .home-list { columns: 1; }
+.home-group.wide.c3 .home-list { columns: 3; }
+@media (max-width: 1000px) { .home-group.wide.c3 .home-list { columns: 2; } }   /* 3 only where there's room */
 .home-group.wide .home-row { break-inside: avoid; }
-@media (max-width: 760px) { .home-group.wide .home-list { columns: 1; } }
-html.mw760 .home-group.wide .home-list { columns: 1; }
+@media (max-width: 760px) { .home-group.wide .home-list, .home-group.wide.c3 .home-list { columns: 1; } }
+html.mw760 .home-group.wide .home-list, html.mw760 .home-group.wide.c3 .home-list { columns: 1; }
 /* Organize only: Wide · Top · Bottom, in a small row at the foot of a pinned card */
 .hw-controls { display: flex; gap: 0.35rem; justify-content: flex-end; margin: 0.45rem 0.4rem 0.2rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .hw-btn { padding: 0.12rem 0.6rem; font-size: 0.8rem; line-height: 1.3; }
 .hw-btn.on { background: var(--pin-bg); border-color: var(--green-line-2); color: var(--accent); }
 .hw-btn.on:hover { background: var(--pin-hover); }
+.hw-cols { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.6rem; padding-left: 0.75rem; border-left: 1px solid var(--line); }
+.hw-label { font-size: 0.8rem; color: var(--dim); margin-right: 0.15rem; }
+.hw-n { min-width: 1.9rem; padding-left: 0.4rem; padding-right: 0.4rem; }
 
 /* v149: "1.) " at the start of a title sets your own order; hidden except in Organize */
 .order-num { display: none; }
