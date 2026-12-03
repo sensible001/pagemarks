@@ -7,7 +7,7 @@
 //            (they'll see "Invitation needed"; that's expected), so Pagemarks knows the account.
 //   DRY_RUN  "yes" (the default): only reports what would happen. Choose "no" to do it.
 //
-// It copies everything (Pagemarks, folders, Home, settings, Librarian visits and the refused-save
+// It copies everything (Pagemarks, folders, Home, settings, how many times they can ask for suggestions, and the refused-save
 // count), checks the copy is complete, invites the new email, and then removes the old account's
 // copy and invite. The daily backups still hold the old copy for 14 days, just in case.
 // The new account must have no Pagemarks yet, so nothing is ever mixed together or overwritten.
@@ -46,7 +46,7 @@ const got = {};
 for (const [k, [from]] of Object.entries(side)) { const s = await from.get(); got[k] = s.exists ? s.data() : null; }
 
 console.log(`Found ${plural(pagemarks.length, "Pagemark")} and ${plural(docs.length - pagemarks.length, "other item")} (folders, Home, settings) on the old account.`);
-console.log(`Also: ${got.invite ? "an invite" : "no invite"}, ${got.librarian ? "Librarian visits" : "no Librarian record"}, ${got.refusals ? "a refused-save count" : "no refused saves"}.`);
+console.log(`Also: ${got.invite ? "an invite" : "no invite"}, ${got.librarian ? "their suggestions count" : "no suggestions count"}, ${got.refusals ? "a refused-save count" : "no refused saves"}.`);
 if (DRY) {
   console.log("Nothing was changed (\"Just report\" was Yes). Run again and choose No to move them.");
   process.exit(0);

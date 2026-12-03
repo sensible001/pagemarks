@@ -142,10 +142,14 @@ function apply(path, data, merge) {
   path = realPath(path);
   if (path.startsWith("refusals/")) return;            // nothing to report in the demo
   const cur = merge && store[path] ? store[path] : {};
-  for (const [k, v] of Object.entries(data)) {
-    if (v && typeof v === "object" && "__inc" in v) cur[k] = (cur[k] || 0) + v.__inc;
-    else cur[k] = v;
-  }
+  // Like the real database, a merge also merges nested maps (v199), e.g. { decided: { k: "skipped" } }
+  const plainMap = (x) => x && typeof x === "object" && Object.getPrototypeOf(x) === Object.prototype && !("__inc" in x);
+  const put = (into, k, v) => {
+    if (v && typeof v === "object" && "__inc" in v) into[k] = (into[k] || 0) + v.__inc;
+    else if (merge && plainMap(v) && plainMap(into[k])) { const m = { ...into[k] }; for (const [k2, v2] of Object.entries(v)) put(m, k2, v2); into[k] = m; }
+    else into[k] = v;
+  };
+  for (const [k, v] of Object.entries(data)) put(cur, k, v);
   store[path] = cur;
 }
 export const setDoc = async (ref, data, opts) => { apply(ref.path, data, opts && opts.merge); notify(); };

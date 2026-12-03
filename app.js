@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=198";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=198";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=199";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=199";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -1100,14 +1100,11 @@ function renderMain() {
   // Read later and Unfiled only appear when they hold something (or while you're looking at them)
   $("#count-later").closest("li").hidden = later === 0 && view.type !== "later";
   $("#count-unfiled").closest("li").hidden = unfiled === 0 && view.type !== "unfiled";
-  const suggested = count((b) => !b.folder && b.suggestedFolder);
-  $("#btn-review").textContent = `Review suggestions (${suggested})`;
-  $("#btn-review").hidden = suggested === 0 || reviewOpen();
-  $("#btn-review").classList.toggle("active", view.type === "review");
+  // v199: one button for every suggestion waiting (Unfiled ones and a whole-library review alike)
   const lrN = lrLeft().length;
-  $("#btn-libreview").hidden = !reviewOpen();
-  $("#btn-libreview").textContent = lrN ? `The Librarian's review (${lrN})` : "The Librarian's review";
-  $("#btn-libreview").classList.toggle("active", view.type === "libreview");
+  $("#btn-review").textContent = lrN ? `Review suggestions (${lrN})` : "Review suggestions";
+  $("#btn-review").hidden = lrN === 0 && !reviewOpen();
+  $("#btn-review").classList.toggle("active", view.type === "libreview");
   $("#btn-tidy").hidden = unfiled === 0;
   for (const s of ["ok", "broken", "moved", "unknown", "unsafe"]) $(`#count-${s}`).textContent = count((b) => linkStatus(b) === s);
   $("#li-unsafe").hidden = $("#count-unsafe").textContent === "0" && view.type !== "unsafe";
@@ -1160,18 +1157,12 @@ function renderMain() {
     $("#folder-pin").classList.toggle("on", homePinned(view.value));
   }
   $("#folder-delete").hidden = !(view.type === "folder" && !pagemarks.some((b) => b.folder && isInside(b.folder, view.value)));
-  // The Librarian's suggestions, reviewed all at once
-  $("#review").hidden = view.type !== "review";
+  // v199: every suggestion is reviewed on one Suggestions page
   $("#libreview").hidden = view.type !== "libreview";
-  $("#btn-filters").hidden = view.type === "libreview" || view.type === "review";   // not needed while reviewing
+  $("#btn-filters").hidden = view.type === "libreview";   // not needed while reviewing
   if (view.type === "libreview") {
     for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome"]) $(id).hidden = true;
     renderLibReview();
-    return;
-  }
-  if (view.type === "review") {
-    for (const id of ["#home", "#list", "#sort-wrap", "#empty", "#bulk-bar", "#ext-card", "#lib-welcome"]) $(id).hidden = true;
-    renderReview();
     return;
   }
   $("#trash-note").hidden = view.type !== "trash" || !!$("#search").value.trim();
@@ -2529,7 +2520,7 @@ function nextTidy() {
   const hints = folderSuggestions(b).filter((f) => !own.includes(f));
   const sugg = [...own, ...hints];
   $("#tidy-suggest").hidden = !own.length;
-  $("#tidy-suggest-label").textContent = b.suggestedBy === "librarian" ? "Suggested by the Librarian" : "Suggested";
+  $("#tidy-suggest-label").textContent = b.suggestedBy === "librarian" ? "Suggested automatically" : "Suggested";
   $("#tidy-suggest-list").replaceChildren(...own.map((f) => suggestButton(f, fileTidy)));
   $("#tidy-hints").hidden = !hints.length;
   $("#tidy-hints-list").replaceChildren(...hints.map((f) => suggestButton(f, fileTidy)));
@@ -2545,20 +2536,9 @@ function nextTidy() {
   $("#tidy-picks").replaceChildren(...picks.map((f) => el("button", { type: "button", class: "chip", text: f, onclick: () => fileTidy(f) })));
 }
 
-// ---------- Review suggestions (all at once) ----------
-let reviewOff = new Set();        // Pagemarks unticked on the review page (stay in Unfiled)
-let reviewReturn = { type: "home", value: null };
-
-function openReview() {
-  if (view.type !== "review") reviewReturn = view;
-  reviewOff = new Set();
-  setView({ type: "review", value: null });
-}
-$("#btn-review").addEventListener("click", openReview);
-$("#review-back").addEventListener("click", () => setView(reviewReturn));
-
-const reviewItems = () => pagemarks.filter((b) => !b.folder && b.suggestedFolder);
-
+// ---------- Suggested folders ----------
+// v199: suggestions are reviewed on the Suggestions page (see "Suggestions" below). This sets a
+// different suggested folder for some Unfiled Pagemarks ("Change folder…" there).
 async function setSuggestion(ids, folderRaw) {
   const folder = cleanFolder(folderRaw);
   if (!folder || !ids.length) return;
@@ -2566,85 +2546,6 @@ async function setSuggestion(ids, folderRaw) {
   for (const id of ids) batch.update(doc(pmCol(), id), { suggestedFolder: folder });
   await batch.commit();
 }
-
-function renderReview() {
-  const items = reviewItems();
-  const known = new Set(allFolderPaths());
-  const fromLibrarian = items.length && items.every((b) => b.suggestedBy === "librarian");
-  $("#view-title").textContent = fromLibrarian ? "The Librarian's suggestions" : "Suggested folders";
-  for (const id of [...reviewOff]) if (!items.some((b) => b.id === id)) reviewOff.delete(id);
-
-  if (!items.length) {
-    $("#review-intro").textContent = "Every suggestion has been handled.";
-    $("#review-groups").replaceChildren();
-    $("#review-bar").hidden = true;
-    return;
-  }
-  $("#review-bar").hidden = false;
-  $("#review-intro").textContent =
-    `${plural(items.length, "Unfiled Pagemark")}, each with a suggested folder. Untick any you'd rather not file, change a folder if you like, then file them. You can always move them later.`;
-
-  const groups = new Map();
-  for (const b of items) {
-    if (!groups.has(b.suggestedFolder)) groups.set(b.suggestedFolder, []);
-    groups.get(b.suggestedFolder).push(b);
-  }
-  const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-
-  $("#review-groups").replaceChildren(...ordered.map(([folder, list]) => {
-    const parts = folder.split(" / ");
-    const name = parts.pop();
-    const head = el("div", { class: "rv-head" },
-      folderIcon(),
-      el("span", { class: "rv-name" },
-        parts.length ? el("span", { class: "hg-parent", text: parts.join(" / ") + " / " }) : null, name),
-      el("span", { class: "rv-count", text: String(list.length) }),
-      known.has(folder) ? null : el("span", { class: "rv-new", text: "new folder" }),
-      el("button", {
-        type: "button", class: "btn small rv-change", text: "Change folder…",
-        onclick: async () => {
-          const f = await pickFolder({ title: `Move all ${list.length} to…`, ok: "Choose", allowNone: false, current: known.has(folder) ? folder : null });
-          if (f) setSuggestion(list.map((b) => b.id), f);
-        }
-      }));
-    const rows = list.sort((a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base", numeric: true })).map((b) => {
-      const off = reviewOff.has(b.id);
-      const box = el("input", { type: "checkbox", class: "rv-check", "aria-label": `File ${b.title || b.url}` });
-      box.checked = !off;
-      box.addEventListener("change", () => { box.checked ? reviewOff.delete(b.id) : reviewOff.add(b.id); renderReview(); });
-      return el("li", { class: "rv-row" + (off ? " off" : "") },
-        el("label", { class: "rv-label" }, box,
-          el("span", { class: "rv-title" }, ...titleParts(b.title || b.url)),
-          el("span", { class: "rv-site", text: hostOf(b.url) })),
-        el("button", {
-          type: "button", class: "rv-row-change", text: "Change…",
-          onclick: async () => {
-            const f = await pickFolder({ title: "Suggest a different folder", ok: "Choose", allowNone: false, current: b.suggestedFolder });
-            if (f) setSuggestion([b.id], f);
-          }
-        }));
-    });
-    return el("section", { class: "rv-group" }, head, el("ul", { class: "rv-list" }, ...rows));
-  }));
-
-  const chosen = items.filter((b) => !reviewOff.has(b.id)).length;
-  $("#review-count").textContent = chosen === items.length ? `All ${items.length} selected` : `${chosen} of ${items.length} selected`;
-  $("#review-file").textContent = chosen ? `File ${plural(chosen, "Pagemark")}` : "Nothing selected";
-  $("#review-file").disabled = !chosen;
-}
-
-$("#review-all").addEventListener("click", () => { reviewOff = new Set(); renderReview(); });
-$("#review-none").addEventListener("click", () => { reviewOff = new Set(reviewItems().map((b) => b.id)); renderReview(); });
-$("#review-file").addEventListener("click", async () => {
-  const items = reviewItems().filter((b) => !reviewOff.has(b.id));
-  if (!items.length) return;
-  for (let i = 0; i < items.length; i += 400) {
-    const batch = writeBatch(db);
-    for (const b of items.slice(i, i + 400)) batch.update(doc(pmCol(), b.id), { folder: b.suggestedFolder, suggestedFolder: null, suggestedBy: null, folderMovedAt: serverTimestamp(), updatedAt: serverTimestamp() });
-    await batch.commit();
-  }
-  if (!reviewItems().some((b) => !items.includes(b))) setView(reviewReturn);
-});
 
 async function fileTidy(folderRaw) {
   const folder = cleanFolder(folderRaw);
@@ -2676,7 +2577,7 @@ $("#tidy-delete").addEventListener("click", async () => {
   if (b) await trashPagemarks([b], null);   // it waits in Recently deleted, in case
 });
 $("#tidy-close").addEventListener("click", () => dlgTidy.close());
-$("#tidy-review-link").addEventListener("click", () => { dlgTidy.close(); openReview(); });
+$("#tidy-review-link").addEventListener("click", () => { dlgTidy.close(); openLibReview(); });
 
 // ---------- Add / edit ----------
 const dlgEdit = $("#dlg-edit");
@@ -3151,7 +3052,7 @@ async function renderAiCard() {
     const c = changes.find((x) => x.name === p.name && (x.tier || "") === (p.tier || "") && daysSince(x.date) < 90);
     return c ? [el("span", { class: "ai-change", text: `was ${fmtRate(c.fromIn)} / ${fmtRate(c.fromOut)}, changed ${shortDay(c.date)}` })] : [];
   };
-  $("#ai-current").replaceChildren(aiTable(["Visit", "Model", "In / out", "Max"],
+  $("#ai-current").replaceChildren(aiTable(["Kind", "Model", "In / out", "Max"],
     AI_VISITS.map((v) => {
       const p = rowFor(cur[v.key]);
       return p ? [v.label, aiName(p), [`${fmtRate(p.input)} / ${fmtRate(p.output)}`, ...changeNote(p)], fmtCost(aiCost(p, v))]
@@ -3171,7 +3072,7 @@ async function renderAiCard() {
       [aiName(p), ...(inUse.has(p.id) ? [" ", tag("In use")] : []), ...(isNew(p) ? [" ", tag("New")] : []), ...changeNote(p)],
       fmtRate(p.input), fmtRate(p.output), fmtCost(aiCost(p, AI_VISITS[0])), fmtCost(aiCost(p, AI_VISITS[1])),
     ]), 1),
-    el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Visit costs are the most a visit can cost; most cost far less. Filing costs more than a review because the AI writes an answer for every Unfiled Pagemark (up to 2,000), while a review mostly reads, and writing costs five times as much." }));
+    el("p", { class: "muted ai-foot", text: "In and out are dollars per million tokens. Costs are the most one request can cost; most cost far less. Filing costs more than a review because the AI writes an answer for every Unfiled Pagemark (up to 2,000), while a review mostly reads, and writing costs five times as much." }));
   const newCount = others.filter(isNew).length;
   $("#ai-others-summary").textContent = `Other options (${others.length}${newCount ? `, ${newCount} new` : ""})`;
 
@@ -3517,16 +3418,18 @@ function lrUnfiled() {
   return pagemarks.filter((b) => !b.folder && b.suggestedFolder)
     .map((b) => ({ k: "u" + b.id, id: b.id, title: b.title || hostOf(b.url), from: "", to: b.suggestedFolder, unfiled: true }));
 }
-function lrAll() { return libReview ? [...(libReview.folders || []), ...(libReview.moves || []), ...lrUnfiled()] : []; }
+// v199: Unfiled suggestions show whether or not a whole-library review is waiting. They need no
+// record of what was decided: accepting files the Pagemark, skipping clears its suggestion.
+function lrAll() { return [...(reviewOpen() ? [...(libReview.folders || []), ...(libReview.moves || [])] : []), ...lrUnfiled()]; }
 function lrDecided(k) { return (libReview && libReview.decided && libReview.decided[k]) || ""; }
-function lrLeft() { return lrAll().filter((x) => !lrDecided(x.k)); }
-function lrAccepted() { return Object.values((libReview && libReview.decided) || {}).filter((v) => v === "accepted").length; }
+function lrLeft() { return lrAll().filter((x) => x.unfiled || !lrDecided(x.k)); }
+function lrAccepted() { return reviewOpen() ? Object.values(libReview.decided || {}).filter((v) => v === "accepted").length : 0; }
 
 function openLibReview() {
   if (view.type !== "libreview") libReviewReturn = view;
   setView({ type: "libreview", value: null });
 }
-$("#btn-libreview").addEventListener("click", openLibReview);
+$("#btn-review").addEventListener("click", openLibReview);
 $("#btn-open-libreview").addEventListener("click", () => { $("#dlg-settings")?.close?.(); openLibReview(); });
 $("#libreview-back").addEventListener("click", () => setView(libReviewReturn));
 
@@ -3556,14 +3459,15 @@ async function lrAccept(item) {
     await relocateFolder(item.from, item.to);
   } else {
     const b = pagemarks.find((x) => x.id === item.id);
-    if (!b) { await setDoc(reviewRef(), { decided: { [item.k]: "skipped" } }, { merge: true }); return false; }
-    await lrRemember([b.id], item.k, "accepted");
+    if (!b) { if (!item.unfiled) await setDoc(reviewRef(), { decided: { [item.k]: "skipped" } }, { merge: true }); return false; }
+    if (!item.unfiled || reviewOpen()) await lrRemember([b.id], item.k, "accepted");   // so a review's Undo can put it back
     await updateDoc(doc(pmCol(), b.id), { folder: item.to, suggestedFolder: null, suggestedBy: null, folderMovedAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   return true;
 }
 async function lrSkip(items) {
-  await setDoc(reviewRef(), { decided: Object.fromEntries(items.map((x) => [x.k, "skipped"])) }, { merge: true });
+  const noted = items.filter((x) => !x.unfiled);
+  if (noted.length && reviewOpen()) await setDoc(reviewRef(), { decided: Object.fromEntries(noted.map((x) => [x.k, "skipped"])) }, { merge: true });
   // A skipped Unfiled suggestion is cleared, so the Pagemark simply stays Unfiled
   const unf = items.filter((x) => x.unfiled && pagemarks.some((b) => b.id === x.id));
   for (let i = 0; i < unf.length; i += 400) {
@@ -3582,9 +3486,9 @@ async function lrAcceptMany(items) {
 
 async function lrUndo() {
   const ok = await ask({
-    title: "Undo this review?",
-    text: `This puts back the ${plural(lrAccepted(), "change")} you accepted from the Librarian's review, so your folders are exactly as they were before. Changes you made yourself since then are kept.`,
-    ok: "Undo the review"
+    title: "Undo these changes?",
+    text: `This puts back the ${plural(lrAccepted(), "change")} you accepted from these suggestions, so your folders are exactly as they were before you asked. Changes you made yourself since then are kept.`,
+    ok: "Undo them"
   });
   if (!ok) return;
   const undo = libReview.undo || {};
@@ -3600,7 +3504,7 @@ async function lrUndo() {
     if (undo.pins) await saveHomePins(undo.pins);
     await setDoc(reviewRef(), { status: "undone", undoneAt: serverTimestamp() }, { merge: true });
     setView(libReviewReturn.type === "libreview" ? { type: "home", value: null } : libReviewReturn);
-    toast("Done. Your library is back the way it was before the review.");
+    toast("Done. Your library is back the way it was before you asked.");
   } catch (e) {
     console.error(e); toast("Couldn't undo everything. Please try again.");
   } finally { relocating--; syncFolders(); }
@@ -3613,7 +3517,7 @@ $("#libreview-accept-rest").addEventListener("click", async () => {
   if (ok) lrAcceptMany(left);
 });
 $("#libreview-finish").addEventListener("click", async () => {
-  await setDoc(reviewRef(), { status: "closed" }, { merge: true });
+  if (reviewOpen()) await setDoc(reviewRef(), { status: "closed" }, { merge: true });
   setView(libReviewReturn.type === "libreview" ? { type: "home", value: null } : libReviewReturn);
 });
 
@@ -3626,10 +3530,10 @@ const quoteName = (p) => `“${p}”`;
 // The review was made from a snapshot; point out anything you've changed yourself since then
 function lrMoveNote(m) {
   const b = pagemarks.find((x) => x.id === m.id);
-  if (!b) return el("span", { class: "lr-stale", text: "You've deleted this Pagemark since the review started. Click Skip." });
+  if (!b) return el("span", { class: "lr-stale", text: "You've deleted this Pagemark since you asked. Click Skip." });
   const now = b.folder || "";
   if (now === m.to) return el("span", { class: "lr-stale", text: `You've already put this in “${m.to}” yourself. Click Skip.` });
-  if (now !== m.from) return el("span", { class: "lr-stale", text: `You've moved this since the review started: it's now in “${now || "Unfiled"}”. Click Skip to keep it there, or Accept to move it.` });
+  if (now !== m.from) return el("span", { class: "lr-stale", text: `You've moved this since you asked: it's now in “${now || "Unfiled"}”. Click Skip to keep it there, or Accept to move it.` });
   return el("span", { class: "lr-from", text: "Now in " + m.from });
 }
 const lrFolderGone = (x) => !pagemarks.some((b) => b.folder && isInside(b.folder, x.from)) && !extraFolders.some((p) => isInside(p, x.from));
@@ -3638,37 +3542,44 @@ const lrFolderText = (x) => x.type === "merge"
   : `Rename ${quoteName(x.from)} to ${quoteName(x.to)}`;
 
 function renderLibReview() {
-  $("#view-title").textContent = "The Librarian's review";
-  if (!reviewOpen()) {
-    $("#libreview-intro").textContent = "There's no review waiting.";
-    for (const id of ["#libreview-groups"]) $(id).replaceChildren();
-    $("#libreview-bar").hidden = true; $("#libreview-done").hidden = true; $("#libreview-undo-row").hidden = true;
-    return;
-  }
+  // v199: one Suggestions page for everything waiting: a whole-library review (when one is open)
+  // and folders suggested for Unfiled Pagemarks (by Pagemarks or by a suggestions file)
+  $("#view-title").textContent = "Suggestions";
+  const open = reviewOpen();
+  const all = lrAll();
   const left = lrLeft();
   const accepted = lrAccepted();
-  const filed = libReview.filed || 0;
-  const unfiledNote = "";
-  $("#libreview-intro").textContent = lrAll().length
-    ? "The Librarian looked over your whole library. The strongest suggestions come first, each with its reason. Accept what helps and skip the rest. Nothing changes until you accept it." + unfiledNote
-    : "The Librarian looked over your whole library and found nothing that clearly needs changing." + unfiledNote;
+  if (!open && !all.length) {
+    // Nothing waiting (everything has been accepted or skipped): back to where you were
+    setView(libReviewReturn.type === "libreview" ? { type: "home", value: null } : libReviewReturn);
+    return;
+  }
+  const byAI = open || all.some((x) => x.unfiled && pagemarks.find((b) => b.id === x.id)?.suggestedBy === "librarian");
+  $("#libreview-intro").textContent = !all.length
+    ? "Pagemarks looked over your whole library and found nothing that clearly needs changing."
+    : (byAI ? "Made automatically with the help of AI, from your library as it was when you asked. "
+            : "Folders suggested by the suggestions file you chose. ")
+      + "Accept what helps and skip the rest. Nothing changes until you accept it.";
   $("#libreview-undo-row").hidden = !accepted;
   $("#libreview-undo-text").textContent = `You've accepted ${plural(accepted, "change")}. Changed your mind?`;
 
   const groups = [];
   const fl = left.filter((x) => x.type);
+  const mv = left.filter((x) => !x.type && !x.unfiled);
+  const unf = left.filter((x) => x.unfiled);
+  if (fl.length || mv.length) groups.push(el("h3", { class: "lr-section", text: `For your whole library (${fl.length + mv.length})` }));
   if (fl.length) {
     groups.push(el("section", { class: "rv-group" },
       el("div", { class: "rv-head" }, folderIcon(), el("span", { class: "rv-name", text: "Folders" }), el("span", { class: "rv-count", text: String(fl.length) })),
       el("ul", { class: "rv-list" }, ...fl.map((x) => el("li", { class: "lr-row" },
         el("div", { class: "lr-main" },
           el("span", { class: "lr-what", text: lrFolderText(x) }),
-          lrFolderGone(x) ? el("span", { class: "lr-stale", text: `You've changed or removed “${x.from}” since the review started, so this no longer applies. Click Skip.` }) : null,
+          lrFolderGone(x) ? el("span", { class: "lr-stale", text: `You've changed or removed “${x.from}” since you asked, so this no longer applies. Click Skip.` }) : null,
           x.why ? el("span", { class: "lr-why", text: x.why }) : null),
         lrButtons([x], "Accept", lrFolderText(x)))))));
   }
   const byDest = new Map();
-  for (const m of left.filter((x) => !x.type && !x.unfiled)) {
+  for (const m of mv) {
     if (!byDest.has(m.to)) byDest.set(m.to, []);
     byDest.get(m.to).push(m);
   }
@@ -3689,22 +3600,37 @@ function renderLibReview() {
           m.why ? el("span", { class: "lr-why", text: m.why }) : null),
         lrButtons([m], "Accept", `move ${m.title} to ${m.to}`))))));
   }
-  // Last: a folder for each Unfiled Pagemark, grouped by folder
-  const unf = left.filter((x) => x.unfiled);
+  // Folders for Unfiled Pagemarks, grouped by folder. "Change folder…" picks a different one first.
   if (unf.length) {
-    groups.push(el("h3", { class: "lr-section", text: `File your Unfiled Pagemarks (${unf.length})` }));
+    groups.push(el("h3", { class: "lr-section", text: `For your Unfiled Pagemarks (${unf.length})` }));
     const byFolder = new Map();
     for (const m of unf) { if (!byFolder.has(m.to)) byFolder.set(m.to, []); byFolder.get(m.to).push(m); }
     for (const [dest, list] of [...byFolder.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))) {
       const parts = dest.split(" / "); const name = parts.pop();
+      list.sort((a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base", numeric: true }));
       groups.push(el("section", { class: "rv-group" },
         el("div", { class: "rv-head" }, folderIcon(),
           el("span", { class: "rv-name" }, parts.length ? el("span", { class: "hg-parent", text: parts.join(" / ") + " / " }) : null, name),
           el("span", { class: "rv-count", text: String(list.length) }),
           known.has(dest) ? null : el("span", { class: "rv-new", text: "new folder" }),
-          list.length > 1 ? el("span", { class: "lr-group-actions" }, lrButtons(list, `Accept all ${list.length}`, "file all in " + dest)) : null),
+          el("span", { class: "lr-group-actions" },
+            el("button", {
+              type: "button", class: "btn small rv-change", text: "Change folder…",
+              onclick: async () => {
+                const f = await pickFolder({ title: list.length > 1 ? `Suggest a different folder for all ${list.length}` : "Suggest a different folder", ok: "Choose", allowNone: false, current: known.has(dest) ? dest : null });
+                if (f) setSuggestion(list.map((m) => m.id), f);
+              }
+            }),
+            list.length > 1 ? lrButtons(list, `Accept all ${list.length}`, "file all in " + dest) : null)),
         el("ul", { class: "rv-list" }, ...list.map((m) => el("li", { class: "lr-row" },
           el("div", { class: "lr-main" }, el("span", { class: "lr-what", text: m.title })),
+          el("button", {
+            type: "button", class: "rv-row-change", text: "Change…", "aria-label": `Suggest a different folder for ${m.title}`,
+            onclick: async () => {
+              const f = await pickFolder({ title: "Suggest a different folder", ok: "Choose", allowNone: false, current: m.to });
+              if (f) setSuggestion([m.id], f);
+            }
+          }),
           lrButtons([m], "Accept", `file ${m.title} in ${m.to}`))))));
     }
   }
@@ -3712,9 +3638,9 @@ function renderLibReview() {
   $("#libreview-bar").hidden = !left.length;
   $("#libreview-left").textContent = `${plural(left.length, "suggestion")} left`;
   $("#libreview-done").hidden = !!left.length;
-  $("#libreview-done-text").textContent = lrAll().length
-    ? `You've been through every suggestion and accepted ${plural(accepted, "change")}.` + (accepted ? " You can still undo them until you click Finish." : "")
-    : "";
+  $("#libreview-done-text").textContent = accepted
+    ? `You've been through every suggestion and accepted ${plural(accepted, "change")}. You can still undo ${accepted === 1 ? "it" : "them"} until you click Finish.`
+    : "You've been through every suggestion.";
 }
 
 // ---------- The Librarian ----------
@@ -3736,8 +3662,8 @@ function startLibrarian() {
       const now = librarian ? librarian.status : null;
       if ((before === "waiting" || before === "working") && now === "done")
         toast(librarian.lastMode === "library"
-          ? "The Librarian's review is ready. Open Organize, then The Librarian's review."
-          : "The Librarian's suggestions are ready. Open Organize, then Review suggestions.");
+          ? "Your suggestions are ready. Open Organize, then Review suggestions."
+          : "Your suggestions are ready. Open Organize, then Review suggestions.");
       if (dlgTidy.open && before !== now) nextTidy();
       before = now;
       renderLibrarian();
@@ -3747,6 +3673,8 @@ function startLibrarian() {
 
 const unsuggestedCount = () => pagemarks.filter((b) => !b.folder && !b.suggestedFolder).length;
 
+// v199: how many more times you can ask, in plain words
+const askLeftText = (n) => n > 0 ? `You can ask ${n === 1 ? "1 more time" : n + " more times"}.` : "You've asked as many times as you can for now.";
 function librarianState() {
   if (!librarian) return null;
   const left = librarian.left || 0;
@@ -3755,28 +3683,27 @@ function librarianState() {
   const used = librarian.made !== undefined || status !== "idle";
   const lines = [];
   if (busy) {
-    lines.push("The Librarian is looking through your Pagemarks. Suggestions are usually ready within an hour, often sooner. You can keep using Pagemarks or close it.");
+    lines.push("Pagemarks is preparing your suggestions. They're usually ready within an hour, often sooner. You can keep using Pagemarks or close it.");
   } else if (status === "done") {
     const made = librarian.made || 0;
     // When it last visited, so you can tell whether it's time to ask again
-    const when = librarian.finishedAt && librarian.finishedAt.toDate ? "On " + fmtDate(librarian.finishedAt.toDate()) + ", the" : "The";
+    const who = librarian.finishedAt && librarian.finishedAt.toDate ? "On " + fmtDate(librarian.finishedAt.toDate()) + ", Pagemarks" : "Pagemarks";
     if (librarian.lastMode === "library") lines.push(made
-      ? `${when} Librarian reviewed your library and made ${plural(made, "suggestion")}.` + (reviewOpen() ? " They're waiting in The Librarian's review." : "")
-      : `${when} Librarian reviewed your library and found nothing that clearly needs changing.`);
+      ? `${who} looked over your whole library and made ${plural(made, "suggestion")}.` + (reviewOpen() ? " They're waiting in Review suggestions." : "")
+      : `${who} looked over your whole library and found nothing that clearly needs changing.`);
     else lines.push(made
-      ? `${when} Librarian made suggestions for ${plural(made, "Pagemark")}.` + (librarianReady() ? " They're waiting in Tidy up." : "")
-      : `${when} Librarian didn't find any Pagemarks that needed a folder.`);
+      ? `${who} suggested folders for ${plural(made, "Pagemark")}.` + (librarianReady() ? " They're waiting in Review suggestions." : "")
+      : `${who} didn't find any Pagemarks that needed a folder.`);
     const more = unsuggestedCount();
     if (more) lines.push(`${plural(more, "Unfiled Pagemark")} ${more === 1 ? "has" : "have"} no suggestion yet.`);
   } else if (status === "error") {
-    lines.push("The Librarian couldn't finish this time, so that visit wasn't used. Please try again later.");
+    lines.push("Pagemarks couldn't finish your suggestions this time, so that one didn't count. Please try again later.");
   }
   if (!busy) {
-    if (left > 0) lines.push(`You have ${plural(left, "Librarian visit")} left.`);
-    else lines.push("You've used all your Librarian visits.");
+    lines.push(askLeftText(left));
   }
   const canAsk = !busy && left > 0 && (unsuggestedCount() > 0 || pagemarks.some((b) => b.folder));
-  return { lines, canAsk, label: "Ask the Librarian" };
+  return { lines, canAsk, label: "Ask for suggestions" };
 }
 
 const librarianReady = () => pagemarks.filter((b) => !b.folder && b.suggestedFolder && b.suggestedBy === "librarian").length;
@@ -3790,14 +3717,14 @@ function renderSideLibrarian(st) {
   btn.title = busy ? "View progress" : "";
   const note = $("#side-lib-left");
   note.hidden = true;
-  if (busy) { btn.textContent = "The Librarian is working…"; btn.disabled = false; btn.hidden = false; return; }
+  if (busy) { btn.textContent = "Preparing suggestions…"; btn.disabled = false; btn.hidden = false; return; }
   btn.disabled = false;
   // Always here in Organize while you have visits, with how many are left beneath it
   const left = librarian ? librarian.left || 0 : 0;
   if (left > 0) {
-    btn.textContent = "Ask the Librarian";
+    btn.textContent = "Ask for suggestions";
     btn.hidden = false;
-    note.textContent = left === 1 ? "1 visit left" : `${left} visits left`;
+    note.textContent = askLeftText(left).replace(/\.$/, "");
     note.hidden = false;
     return;
   }
@@ -3834,7 +3761,7 @@ function renderLibWelcome(st) {
   if (!show) return;
   const left = librarian.left || 0;
   $("#lib-welcome-text").textContent =
-    `You've been given ${plural(left, "Librarian visit")}. The Librarian is Pagemarks' AI helper: it can file your Unfiled Pagemarks or review your whole library, and you decide what to keep.`;
+    `You can ask for suggestions ${left === 1 ? "once" : left + " times"}: where your Unfiled Pagemarks belong, and which folders to merge, split or rename. They're made automatically with the help of AI, and you decide what to keep.`;
   $("#lib-welcome-ask").hidden = !(st && st.canAsk);
   $("#lib-welcome-later").textContent = st && st.canAsk ? "Not now" : "Got it";
 }
@@ -3843,7 +3770,7 @@ function dismissLibWelcome() {
   $("#lib-welcome").hidden = true;
 }
 $("#lib-welcome-ask").addEventListener("click", () => { dismissLibWelcome(); askLibrarian(); });
-$("#lib-welcome-later").addEventListener("click", () => { dismissLibWelcome(); toast("You'll find the Librarian in Organize and in Settings"); });
+$("#lib-welcome-later").addEventListener("click", () => { dismissLibWelcome(); toast("You'll find Ask for suggestions in Organize and in Settings."); });
 
 function renderLibrarian() {
   const st = librarianState();
@@ -3852,7 +3779,7 @@ function renderLibrarian() {
   $("#librarian-section").hidden = !st;
   if (!st) return;
   // How many visits are left is set in bold, so it stands out from the news above it
-  $("#lib-status").replaceChildren(...st.lines.map((t) => el("span", { class: "lib-line" + (/Librarian visit/.test(t) ? " lib-left" : ""), text: t })));
+  $("#lib-status").replaceChildren(...st.lines.map((t) => el("span", { class: "lib-line" + (/^You can ask|^You've asked/.test(t) ? " lib-left" : ""), text: t })));
   $("#btn-ask-librarian").hidden = !st.canAsk;
   $("#btn-ask-librarian").textContent = st.label;
   $("#btn-open-libreview").hidden = !reviewOpen();
@@ -3866,14 +3793,14 @@ function showLibrarianProgress() {
   const today = asked && asked.toDateString() === new Date().toDateString();
   const when = asked ? (today ? `today at ${at}` : `${fmtDate(asked)} at ${at}`) : "";
   const stage = librarian.status === "working"
-    ? "It has started and is working on it now."
-    : "It's in line and usually starts within the hour.";
+    ? "Work on them has started."
+    : "Your request is in line and usually starts within the hour.";
   ask({
-    title: "The Librarian is working",
-    text: `You asked the Librarian to ${library ? "review your whole library" : "file your Unfiled Pagemarks"}${when ? " " + when : ""}. ${stage}\n\n` +
-      `It's usually ready within an hour, often sooner. When it's done, you'll see a message, and ${library ? "the review" : "the suggestions"} will be waiting in Organize.\n\n` +
+    title: "Preparing your suggestions",
+    text: `You asked for suggestions for ${library ? "your whole library" : "your Unfiled Pagemarks"}${when ? " " + when : ""}. ${stage}\n\n` +
+      "They're usually ready within an hour, often sooner. When they're done, you'll see a message, and they'll be waiting in Review suggestions, in Organize.\n\n" +
       "You can keep using Pagemarks or close it in the meantime; nothing you do will interrupt it." +
-      (library ? " If you move a Pagemark yourself, the review will point that out." : ""),
+      (library ? " If you move a Pagemark yourself, the suggestions will point that out." : ""),
     ok: "OK",
     cancel: null
   });
@@ -3893,6 +3820,7 @@ async function askLibrarian() {
       : `A folder for each of your ${n.toLocaleString()} Unfiled Pagemarks, up to 2,000 at a time.`) + " Best after an import. Your folders are left as they are."
     : "Nothing to do: every Unfiled Pagemark already has a suggestion, or there are none.";
   $("#libc-library").disabled = !pagemarks.some((b) => b.folder);
+  $("#libc-note").textContent = librarian.left === 1 ? "Either one is the last time you can ask for now." : `Either one counts as one of your ${librarian.left}.`;
   const choice = await new Promise((resolve) => {
     dlg.returnValue = "cancel";
     dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true });
@@ -3903,17 +3831,19 @@ async function askLibrarian() {
   if (choice === "library") return askLibraryReview();
 }
 
+// v199: "This uses 1 of your 3." / the last one
+const askUsesText = () => librarian.left === 1 ? "This is the last time you can ask for now.\n\n" : `This uses 1 of your ${librarian.left}.\n\n`;
 async function askLibraryReview() {
   const total = pagemarks.length;
   const folderCount = allFolderPaths().length;
   const replacing = reviewOpen() && lrLeft().length;
   const ok = await ask({
-    title: librarian.left === 1 ? "Use your last Librarian visit?" : "Use a Librarian visit?",
-    text: `The Librarian will look over your whole library (${plural(total, "Pagemark")} in ${plural(folderCount, "folder")}) and suggest folders to merge or rename, Pagemarks that seem misplaced, and folders for your Unfiled ones (up to 300). Pagemarks you've moved, and folders you've created, renamed or moved, in the last 7 days are left alone. ` +
-      (librarian.left === 1 ? "This uses your last Librarian visit.\n\n" : `This uses 1 of your ${librarian.left} Librarian visits.\n\n`) +
-      "Titles, web addresses and folder names are sent to an AI service, which doesn't use them to train its AI. The review is usually ready within an hour, often sooner. Nothing changes until you accept it, and you can undo the whole review." +
-      (replacing ? "\n\nThis replaces the review you haven't finished." : ""),
-    ok: "Review my library"
+    title: "Ask for suggestions for your whole library?",
+    text: `Pagemarks will look over your whole library (${plural(total, "Pagemark")} in ${plural(folderCount, "folder")}) and suggest folders to merge, split or rename, Pagemarks that seem to be in the wrong folder, and folders for your Unfiled ones (up to 300). Pagemarks you've moved, and folders you've created, renamed or moved, in the last 7 days are left alone. ` +
+      askUsesText() +
+      "Titles, web addresses and folder names are sent to an AI service, which doesn't use them to train its AI. The suggestions are usually ready within an hour, often sooner. Nothing changes until you accept it, and you can undo what you've accepted." +
+      (replacing ? "\n\nThis replaces the whole-library suggestions you haven't finished." : ""),
+    ok: "Ask for suggestions"
   });
   if (!ok) return;
   try {
@@ -3921,18 +3851,18 @@ async function askLibraryReview() {
       left: librarian.left - 1, status: "waiting", uid: user.uid, requestedAt: serverTimestamp(), mode: "library"
     });
     await ask({
-      title: "The Librarian is on it",
-      text: "The Librarian is looking over your whole library. Usually within an hour, often sooner, the review will be waiting in Organize.\n\n" +
-        "You can keep using Pagemarks or close it while the Librarian works; nothing you do will interrupt it.\n\n" +
-        "One thing to know: the Librarian looks at your library as it is right now, at the moment you asked. It won't see changes you make while it works. " +
-        "So if you move a Pagemark yourself in the meantime, the review might still suggest moving it somewhere else.\n\n" +
-        "Don't worry about keeping track: the review will point out anything you've changed since, with a note such as \u201cYou've moved this since the review started.\u201d Keep your own choice by clicking Skip.",
+      title: "Suggestions are on the way",
+      text: "Pagemarks is looking over your whole library. Usually within an hour, often sooner, the suggestions will be waiting in Review suggestions, in Organize.\n\n" +
+        "You can keep using Pagemarks or close it in the meantime; nothing you do will interrupt it.\n\n" +
+        "One thing to know: Pagemarks looks at your library as it is right now, at the moment you asked. It won't see changes you make in the meantime. " +
+        "So if you move a Pagemark yourself, it might still suggest moving it somewhere else.\n\n" +
+        "Don't worry about keeping track: the suggestions will point out anything you've changed since, with a note such as \u201cYou've moved this since you asked.\u201d Keep your own choice by clicking Skip.",
       ok: "OK",
       cancel: null
     });
   } catch (err) {
     console.error(err);
-    toast("Couldn't reach the Librarian. Please try again.");
+    toast("Couldn't send your request. Please try again.");
   }
 }
 
@@ -3940,16 +3870,16 @@ async function askUnfiled(n) {
   if (!n) return;
   const take = Math.min(n, LIBRARIAN_MAX);
   const ok = await ask({
-    title: librarian.left === 1 ? "Use your last Librarian visit?" : "Use a Librarian visit?",
+    title: "Ask for suggestions for your Unfiled Pagemarks?",
     text: (n > LIBRARIAN_MAX
-        ? `The Librarian will look at the first ${LIBRARIAN_MAX.toLocaleString()} of your ${n.toLocaleString()} Unfiled Pagemarks and suggest a folder for each. The rest can be done next time. `
+        ? `Pagemarks will look at the first ${LIBRARIAN_MAX.toLocaleString()} of your ${n.toLocaleString()} Unfiled Pagemarks and suggest a folder for each. The rest can be done next time. `
         : n === 1
-          ? "The Librarian will look at your Unfiled Pagemark and suggest a folder for it. "
-          : `The Librarian will look at the ${n} Unfiled Pagemarks and suggest a folder for each. `) +
-      (librarian.left === 1 ? "This uses your last Librarian visit.\n\n" : `This uses 1 of your ${librarian.left} Librarian visits.\n\n`) +
+          ? "Pagemarks will look at your Unfiled Pagemark and suggest a folder for it. "
+          : `Pagemarks will look at your ${n} Unfiled Pagemarks and suggest a folder for each. `) +
+      askUsesText() +
       (n === 1 ? "Its title and web address are" : "Their titles and web addresses are") +
       " sent to an AI service, which doesn't use them to train its AI. Suggestions are usually ready within an hour, often sooner, and nothing is filed until you accept it.",
-    ok: "Ask the Librarian"
+    ok: "Ask for suggestions"
   });
   if (!ok) return;
   try {
@@ -3957,16 +3887,16 @@ async function askUnfiled(n) {
       left: librarian.left - 1, status: "waiting", uid: user.uid, requestedAt: serverTimestamp()
     });
     await ask({
-      title: "The Librarian is on it",
-      text: (take === 1 ? "The Librarian is looking at your Unfiled Pagemark." : `The Librarian is looking through your ${take} Unfiled Pagemarks.`) +
-        " Usually within an hour, often sooner, the suggestions will be waiting in Organize.\n\n" +
-        "You can keep using Pagemarks or close it while the Librarian works. Nothing is filed until you accept it.",
+      title: "Suggestions are on the way",
+      text: (take === 1 ? "Pagemarks is looking at your Unfiled Pagemark." : `Pagemarks is looking through your ${take} Unfiled Pagemarks.`) +
+        " Usually within an hour, often sooner, the suggestions will be waiting in Review suggestions, in Organize.\n\n" +
+        "You can keep using Pagemarks or close it in the meantime. Nothing is filed until you accept it.",
       ok: "OK",
       cancel: null
     });
   } catch (err) {
     console.error(err);
-    toast("Couldn't reach the Librarian. Please try again.");
+    toast("Couldn't send your request. Please try again.");
   }
 }
 $("#btn-ask-librarian").addEventListener("click", askLibrarian);
@@ -3984,16 +3914,16 @@ function librarianNote(email) {
   const d = libraryAll.get((email || "").toLowerCase());
   if (!d) return null;
   const busy = d.status === "waiting" || d.status === "working";
-  return el("span", { class: "refusal-note", text: busy ? " · Librarian: working" : ` · Librarian: ${plural(d.left || 0, "visit")} left` });
+  return el("span", { class: "refusal-note", text: busy ? " · Suggestions: being prepared" : ` · Suggestions: can ask ${(d.left || 0) === 1 ? "1 more time" : (d.left || 0) + " more times"}` });
 }
 function giveAsksButton(email) {
   return el("button", {
-    class: "btn small", text: "Give 3 Librarian visits",
+    class: "btn small", text: "Give 3 more", title: "Lets them ask for suggestions 3 more times",
     onclick: async () => {
       try {
         await setDoc(doc(db, "librarian", email.toLowerCase()), { left: increment(3) }, { merge: true });
-        toast(`Gave ${email} 3 Librarian visits`);
-      } catch (err) { console.error(err); toast("Could not give visits. Check the Firestore rules."); }
+        toast(`${email} can now ask for suggestions 3 more times`);
+      } catch (err) { console.error(err); toast("Couldn't give more. Check the Firestore rules."); }
     }
   });
 }
@@ -4083,7 +4013,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "198";
+const APP_VERSION = "199";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

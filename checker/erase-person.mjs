@@ -6,7 +6,7 @@
 //   CONFIRM  the same email again, typed a second time, so a typo can't erase the wrong person
 //   DRY_RUN  "yes" (the default): only reports what would happen. Choose "no" to do it.
 //
-// It removes their Pagemarks and everything else of theirs (folders, Home, settings, Librarian
+// It removes their Pagemarks and everything else of theirs (folders, Home, settings, suggestions
 // visits, refused-save count), their invite, their daily backups, and their sign-in record.
 // The weekly outside copies in pagemarks-backups can't be edited (they're locked); they age out
 // within 12 weeks. This can't be undone, so download their Pagemarks first if they want them.
@@ -32,7 +32,7 @@ const hasRefusals = refusals ? (await refusals.get()).exists : false;
 
 if (!uid && !hasInvite && !hasLibrarian) { console.error("Nothing found for that email. Check the spelling."); process.exit(1); }
 console.log(`Found ${plural(pagemarks, "Pagemark")}, ${plural(docs.length - pagemarks, "other item")} (folders, Home, settings), ${plural(backups.length, "daily backup document")}.`);
-console.log(`Also: ${hasInvite ? "an invite" : "no invite"}, ${hasLibrarian ? "Librarian visits" : "no Librarian record"}, ${hasRefusals ? "a refused-save count" : "no refused saves"}, ${uid ? "a sign-in record" : "no sign-in record"}.`);
+console.log(`Also: ${hasInvite ? "an invite" : "no invite"}, ${hasLibrarian ? "their suggestions count" : "no suggestions count"}, ${hasRefusals ? "a refused-save count" : "no refused saves"}, ${uid ? "a sign-in record" : "no sign-in record"}.`);
 if (DRY) {
   console.log("Nothing was changed (\"Just report\" was Yes). Run again and choose No to erase.");
   process.exit(0);

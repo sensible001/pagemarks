@@ -9,16 +9,16 @@
   <meta name="description" content="Pagemarks is a private, invitation-only app for saving and organizing web pages.">
   <meta name="application-name" content="Pagemarks">
   <meta property="og:site_name" content="Pagemarks">
-  <link rel="icon" href="favicon.ico?v=198" sizes="any">
-  <link rel="icon" href="favicon.svg?v=198" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=198">
+  <link rel="icon" href="favicon.ico?v=199" sizes="any">
+  <link rel="icon" href="favicon.svg?v=199" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=199">
   <meta name="apple-mobile-web-app-title" content="Pagemarks">
-  <link rel="manifest" href="manifest.webmanifest?v=198">
+  <link rel="manifest" href="manifest.webmanifest?v=199">
   <meta name="theme-color" content="#3f8069">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=198">
+  <link rel="stylesheet" href="styles.css?v=199">
   <script>
     // Apply your Display choices (text size, Light/Dark, font) before the page draws, so it doesn't flash.
     // The account copy (Settings → Display) is the real one; this is the copy kept in this browser.
@@ -62,7 +62,7 @@
       document.documentElement.classList.add("demo");
       var map = document.createElement("script");
       map.type = "importmap";
-      var fb = "./demo-fb.js?v=198", base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var fb = "./demo-fb.js?v=199", base = "https://www.gstatic.com/firebasejs/13.4.0/";
       var imports = {};
       imports[base + "firebase-app.js"] = fb;
       imports[base + "firebase-auth.js"] = fb;
@@ -82,7 +82,7 @@
   <!-- Sign in -->
   <section id="screen-signin" class="screen center" role="main" hidden>
     <div class="card welcome">
-      <img src="icon.svg?v=198" alt="" class="welcome-icon">
+      <img src="icon.svg?v=199" alt="" class="welcome-icon">
       <h1>Pagemarks</h1>
       <p class="muted">A private, invitation-only app for saving and organizing web pages. It's family-safe: adult, violent, hateful and harmful sites can't be saved.</p>
       <button id="btn-signin" class="btn primary large">Sign in with Google</button>
@@ -130,7 +130,7 @@
       <a class="skip-link" href="#view-title">Skip to your Pagemarks</a>
       <div class="topbar-inner">
         <a class="brand" href="#" id="brand-home">
-          <img src="icon.svg?v=198" alt="" width="28" height="28"><span>Pagemarks</span>
+          <img src="icon.svg?v=199" alt="" width="28" height="28"><span>Pagemarks</span>
         </a>
         <div class="topbar-main">
           <div class="search-wrap">
@@ -152,10 +152,9 @@
           <li><button class="nav-item" data-view="later">Read later <span class="count" id="count-later">0</span></button></li>
           <li><button class="nav-item" data-view="unfiled">Unfiled <span class="count" id="count-unfiled">0</span></button></li>
         </ul>
-        <button id="btn-side-librarian" class="btn tidy-btn lib-btn edit-only" hidden>Ask the Librarian</button>
+        <button id="btn-side-librarian" class="btn tidy-btn lib-btn edit-only" hidden>Ask for suggestions</button>
         <p id="side-lib-left" class="side-lib-left edit-only" hidden></p>
         <button id="btn-review" class="btn tidy-btn review-btn edit-only" hidden>Review suggestions</button>
-        <button id="btn-libreview" class="btn tidy-btn review-btn edit-only" hidden>The Librarian's review</button>
         <button id="btn-tidy" class="btn tidy-btn edit-only" hidden>Tidy up</button>
         <h3 class="edit-only">Link health</h3>
         <ul class="nav-list health-list edit-only">
@@ -222,7 +221,7 @@
           <button type="button" id="trash-empty" class="btn small danger">Empty now</button>
         </div>
         <div id="guide-welcome" class="ext-card guide-welcome" hidden>
-          <img src="icon.svg?v=198" alt="" width="36" height="36">
+          <img src="icon.svg?v=199" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Welcome to Pagemarks</strong>
             <span class="muted">New here? A short guide shows how to save, find and organize your pages, and what the colored marks mean.</span>
@@ -231,16 +230,16 @@
           <button type="button" id="guide-welcome-no" class="btn">No thanks</button>
         </div>
         <div id="lib-welcome" class="ext-card lib-welcome" hidden>
-          <img src="icon.svg?v=198" alt="" width="36" height="36">
+          <img src="icon.svg?v=199" alt="" width="36" height="36">
           <div class="ext-card-text">
-            <strong>The Librarian can help</strong>
+            <strong>Pagemarks can suggest folders</strong>
             <span class="muted" id="lib-welcome-text"></span>
           </div>
-          <button type="button" id="lib-welcome-ask" class="btn primary">Ask the Librarian</button>
+          <button type="button" id="lib-welcome-ask" class="btn primary">Ask for suggestions</button>
           <button type="button" id="lib-welcome-later" class="btn">Not now</button>
         </div>
         <div id="ext-card" class="ext-card" hidden>
-          <img src="favicon.svg?v=198" alt="" width="36" height="36">
+          <img src="favicon.svg?v=199" alt="" width="36" height="36">
           <div class="ext-card-text">
             <strong>Save Pagemarks in one click</strong>
             <span class="muted">Add the Pagemarks button to your browser, then click it on any page you want to keep.</span>
@@ -248,25 +247,12 @@
           <a id="ext-card-add" class="btn primary" target="_blank" rel="noopener">Add to browser</a>
           <button type="button" id="ext-card-close" class="ext-card-close" aria-label="Not now" title="Not now">✕</button>
         </div>
-        <div id="review" class="review" hidden>
-          <button type="button" id="review-back" class="link-btn review-back">← Back</button>
-          <p class="muted review-intro" id="review-intro"></p>
-          <div id="review-groups"></div>
-          <div id="review-bar" class="review-bar">
-            <button type="button" id="review-all" class="link-btn">Select all</button>
-            <span class="muted">·</span>
-            <button type="button" id="review-none" class="link-btn">Select none</button>
-            <span class="muted" id="review-count"></span>
-            <span class="spacer"></span>
-            <button type="button" id="review-file" class="btn primary">File Pagemarks</button>
-          </div>
-        </div>
         <div id="libreview" class="review" hidden>
           <button type="button" id="libreview-back" class="link-btn review-back">← Back</button>
           <p class="muted review-intro" id="libreview-intro"></p>
           <p class="lr-undo" id="libreview-undo-row" hidden>
             <span id="libreview-undo-text"></span>
-            <button type="button" id="libreview-undo" class="btn small">Undo this review</button>
+            <button type="button" id="libreview-undo" class="btn small">Undo these changes</button>
           </p>
           <div id="libreview-groups"></div>
           <div id="libreview-bar" class="review-bar">
@@ -286,7 +272,7 @@
         <div id="list" class="list-cards"></div>
         <!-- A calm first visit: shown only while the library is empty, on Home or All Pagemarks -->
         <div id="first-visit" class="first-visit" hidden>
-          <img src="icon.svg?v=198" alt="" width="44" height="44">
+          <img src="icon.svg?v=199" alt="" width="44" height="44">
           <h2>Welcome to Pagemarks</h2>
           <p class="muted">Two ways to begin. You can always do the other one later.</p>
           <div class="fv-choices">
@@ -376,8 +362,8 @@
         </section>
 
         <section class="admin-card admin-wide" id="ai-card">
-          <h2>AI for the Librarian</h2>
-          <p class="ai-why">Chosen Nov 30, 2026: both kinds of visit use the smallest, least expensive model. Sorting pages into folders, merging and renaming is simple work, and nothing changes until the person accepts a suggestion. A whole-library review is trimmed to stay at that model's lower price.</p>
+          <h2>AI for suggestions</h2>
+          <p class="ai-why">Chosen Nov 30, 2026: both kinds of request use the smallest, least expensive model. Sorting pages into folders, merging and renaming is simple work, and nothing changes until the person accepts a suggestion. A whole-library review is trimmed to stay at that model's lower price.</p>
           <h4 class="mini-head">Current</h4>
           <div class="ai-table-wrap" id="ai-current"></div>
           <details class="howto ai-others"><summary id="ai-others-summary">Other options</summary>
@@ -436,7 +422,7 @@
   <!-- Add / edit dialog -->
   <dialog id="dlg-edit">
     <form id="form-edit" method="dialog">
-      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=198" alt="" width="28" height="28"><span>Pagemarks</span></p>
+      <p class="quick-brand" aria-hidden="true"><img src="icon.svg?v=199" alt="" width="28" height="28"><span>Pagemarks</span></p>
       <h2 id="edit-heading">Add Pagemark</h2>
 
       <label>Title
@@ -490,16 +476,16 @@
   <!-- Confirm dialog (replaces the browser's pop-up) -->
   <dialog id="dlg-libchoice" class="dlg-confirm dlg-libchoice">
     <form method="dialog">
-      <h2>What should the Librarian do?</h2>
-      <p class="muted lib-choice-note">Either one uses one visit.</p>
+      <h2>What would you like suggestions for?</h2>
+      <p class="muted lib-choice-note" id="libc-note">Either one counts as one of your asks.</p>
       <div class="lib-choices">
         <button value="unfiled" id="libc-unfiled" class="lib-choice">
-          <strong>File my Unfiled Pagemarks</strong>
+          <strong>Just my Unfiled Pagemarks</strong>
           <span id="libc-unfiled-text">A folder for each Pagemark that has none, up to 2,000 at a time. Best after an import. Your folders are left as they are.</span>
         </button>
         <button value="library" id="libc-library" class="lib-choice">
-          <strong>Review my whole library</strong>
-          <span>Everything above (up to 300 Unfiled), plus folders to merge or rename and Pagemarks that seem misplaced. Anything you've moved in the last 7 days is left alone.</span>
+          <strong>My whole library</strong>
+          <span>Everything above (up to 300 Unfiled), plus folders to merge, split or rename, and Pagemarks that seem to be in the wrong folder. Anything you've moved in the last 7 days is left alone.</span>
         </button>
       </div>
       <div class="dlg-actions">
@@ -583,7 +569,7 @@
         <button type="button" class="btn icon-btn" id="tidy-close" aria-label="Close">✕</button>
       </div>
       <p class="muted" id="tidy-progress"></p>
-      <p class="tidy-lib-note" id="tidy-lib-note" hidden>The Librarian is still working on suggestions. You can file these now, or come back in a few minutes.</p>
+      <p class="tidy-lib-note" id="tidy-lib-note" hidden>Pagemarks is still preparing suggestions. You can file these now, or come back in a few minutes.</p>
       <div id="tidy-card" class="tidy-card"></div>
       <div id="tidy-controls">
         <div id="tidy-suggest" class="tidy-suggest" hidden>
@@ -618,7 +604,7 @@
       <div class="account-row">
         <p class="muted">Signed in as <strong id="me-email"></strong> · <button type="button" class="link-btn" id="btn-signout">Sign out</button></p>
       </div>
-      <button type="button" class="admin-link owner-only" id="btn-admin" hidden>Admin › <span class="owner-badge">Only you see this</span> <span class="ai-tag" id="admin-price-tag" title="A model the Librarian uses changed price in the last 30 days. Admin has the details." hidden>Price change</span></button>
+      <button type="button" class="admin-link owner-only" id="btn-admin" hidden>Admin › <span class="owner-badge">Only you see this</span> <span class="ai-tag" id="admin-price-tag" title="A model used for suggestions changed price in the last 30 days. Admin has the details." hidden>Price change</span></button>
 
       <section id="display-section">
         <h3>Display</h3>
@@ -672,11 +658,11 @@
       </section>
 
       <section id="librarian-section" hidden>
-        <h3>The Librarian</h3>
-        <p class="muted">Suggests folders for your Unfiled Pagemarks, or reviews your whole library for folders to merge or rename and Pagemarks that seem misplaced, with the help of AI. Nothing changes until you accept it. <em class="lib-bill">The Librarian is named in memory of Bill, a reference librarian and friend, who brought his care for reliable sources to Pagemarks by suggesting it check that saved sites still work.</em></p>
+        <h3>Suggestions</h3>
+        <p class="muted">Pagemarks can suggest where your Unfiled Pagemarks belong, and which folders to merge, split or rename. Suggestions are made automatically with the help of AI, and nothing changes until you accept them.</p>
         <p id="lib-status" class="lib-status"></p>
-        <p class="row"><button type="button" id="btn-ask-librarian" class="btn small primary">Ask the Librarian</button>
-          <button type="button" id="btn-open-libreview" class="btn small" hidden>Open the review</button></p>
+        <p class="row"><button type="button" id="btn-ask-librarian" class="btn small primary">Ask for suggestions</button>
+          <button type="button" id="btn-open-libreview" class="btn small" hidden>Review suggestions</button></p>
       </section>
 
       <section id="ext-section">
@@ -801,6 +787,6 @@
   </dialog>
   </aside>
 
-  <script type="module" src="app.js?v=198"></script>
+  <script type="module" src="app.js?v=199"></script>
 </body>
 </html>
