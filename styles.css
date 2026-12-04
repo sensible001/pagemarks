@@ -1726,3 +1726,7 @@ html.mw760 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }
 .new-address-ask .naa-title { font-weight: 700; }
 .new-address-ask .naa-where { color: var(--muted); }
 .new-address-tip { font-size: 0.9rem; }
+
+/* v221: a holiday that lasts several days shows its end on a second line ("Fri, Dec 4, evening" / "to Sat, Dec 12") */
+.holiday-all-list li { grid-template-columns: 10rem 1fr auto; }
+.hl-to { display: block; }

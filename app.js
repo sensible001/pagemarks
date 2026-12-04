@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=220";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=220";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=221";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=221";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -442,7 +442,11 @@ function calendarDays(y, cal) {
     for (let d = new Date(Date.UTC(y, 0, 1)); d.getUTCFullYear() === y; d.setUTCDate(d.getUTCDate() + 1)) {
       const p = Object.fromEntries(fm.formatToParts(d).map((x) => [x.type, x.value]));
       const k = p.month + " " + p.day;
-      if (!map.has(k)) map.set(k, new Date(y, d.getUTCMonth(), d.getUTCDate()));
+      if (!map.has(k)) map.set(k, []);
+      const prev = map.get(k), day = new Date(y, d.getUTCMonth(), d.getUTCDate());
+      // v221: every time the date comes round: an Islamic date can come twice in one year
+      // (Ramadan in both January and December 2030); a run of days with the same name counts once
+      if (!prev.length || day - prev[prev.length - 1] > 2 * 86400e3) prev.push(day);
     }
   } catch { /* calendar not available in this browser: those days are simply skipped */ }
   calCache.set(key, map);
@@ -452,9 +456,14 @@ function calendarDays(y, cal) {
 // (the main day, Lakshmi Puja). Some US temples observe it a day earlier. Add years as they come.
 const DIWALI = { 2026: [10, 8], 2027: [9, 29], 2028: [9, 17], 2029: [10, 5], 2030: [9, 26], 2031: [10, 14], 2032: [10, 2], 2033: [9, 22], 2034: [10, 10], 2035: [9, 30] };
 // kind: civic | everyday | christian | jewish | muslim | hindu (each matches a checkbox in Settings → Display)
-function holidaysFor(y, region) {
+// v221: a holiday can last several days (days) and begin the evening before (eve), as Jewish and
+// Muslim holidays do: "… begins tonight" on the day before, then a line on each of its days.
+// holidayEvents() lists them; holidaysFor() turns them into one line per day.
+const ORD = ["first", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+function holidayEvents(y, region) {
   const list = [];
-  const add = (kind, date, icon, text) => { if (date) list.push({ date, icon, text, kind }); };
+  const add = (kind, date, icon, text, more = {}) => { if (date) list.push({ date, icon, text, kind, days: 1, ...more }); };
+  const addAll = (kind, dates, icon, text, more) => (dates || []).forEach((d) => add(kind, d, icon, text, more));
   const us = region === "US";
   const day = (m, d) => new Date(y, m, d);
   // Civic: US federal holidays (New Year's Day everywhere)
@@ -471,8 +480,7 @@ function holidaysFor(y, region) {
     add("civic", nthWeekday(y, 10, 4, 4), "🍂", "Happy Thanksgiving");
   }
   // Everyday celebrations
-  const lunar = calendarDays(y, "chinese").get("1 1");
-  add("everyday", lunar, "🧧", "Happy Lunar New Year");
+  addAll("everyday", calendarDays(y, "chinese").get("1 1"), "🧧", "Happy Lunar New Year");
   add("everyday", day(1, 14), "💝", "Happy Valentine's Day");
   add("everyday", day(2, 17), "☘️", "Happy St. Patrick's Day");
   if (us) {
@@ -501,28 +509,44 @@ function holidaysFor(y, region) {
   add("christian", day(11, 8), "🌹", "The Immaculate Conception");
   add("christian", day(11, 24), "🌟", "Christmas Eve");
   add("christian", xmas, "🎄", "Merry Christmas");
-  // Jewish (each begins at sundown the evening before; this is its first full day)
+  // Jewish: each begins at sundown the evening before ("… begins tonight"); date = its first full day
   const heb = calendarDays(y, "hebrew");
-  add("jewish", heb.get("Nisan 15"), "🫓", "Happy Passover");
-  add("jewish", heb.get("Tishri 1"), "🍎", "Shanah Tovah, Happy Rosh Hashanah");
-  add("jewish", heb.get("Tishri 10"), "✡️", "Yom Kippur");
-  add("jewish", heb.get("Kislev 25"), "🕎", "Happy Hanukkah");
-  // Muslim (by the calculated calendar; local moon sighting can shift these by a day)
+  addAll("jewish", heb.get("Nisan 15"), "🫓", "Happy Passover", { days: region === "IL" ? 7 : 8, eve: "Passover begins tonight" });
+  addAll("jewish", heb.get("Tishri 1"), "🍎", "Shanah Tovah, Happy Rosh Hashanah", { days: 2, eve: "Rosh Hashanah begins tonight" });
+  addAll("jewish", heb.get("Tishri 10"), "✡️", "Yom Kippur", { eve: "Yom Kippur begins tonight" });
+  // Hanukkah: a candle each night, the first on the evening before its first day
+  addAll("jewish", heb.get("Kislev 25"), "🕎", "Happy Hanukkah", { days: 8, eve: "Hanukkah begins tonight: light the first candle",
+    each: (i) => (i < 7 ? `Happy Hanukkah · ${ORD[i + 1]} candle tonight` : "Happy Hanukkah · the last day") });
+  // Muslim (by the calculated calendar; local moon sighting can shift these by a day). Each begins at
+  // sunset the evening before. Ramadan's greeting shows on its first day only, not all month.
   const isl = calendarDays(y, "islamic-umalqura");
-  add("muslim", isl.get("9 1"), "🌙", "Ramadan Mubarak");
-  add("muslim", isl.get("10 1"), "☪️", "Eid al-Fitr, Eid Mubarak");
-  add("muslim", isl.get("12 10"), "🕋", "Eid al-Adha, Eid Mubarak");
+  addAll("muslim", isl.get("9 1"), "🌙", "Ramadan Mubarak", { eve: "Ramadan begins tonight" });
+  addAll("muslim", isl.get("10 1"), "☪️", "Eid al-Fitr, Eid Mubarak", { days: 3, eve: "Eid al-Fitr begins tonight" });
+  addAll("muslim", isl.get("12 10"), "🕋", "Eid al-Adha, Eid Mubarak", { days: 4, eve: "Eid al-Adha begins tonight" });
   // Hindu
   const dw = DIWALI[y];
   add("hindu", dw && day(dw[0], dw[1]), "🪔", "Happy Diwali");
   return list.sort((a, b) => a.date - b.date);
+}
+const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+// One line per day: the evening before (if any), then each day of the holiday
+function holidaysFor(y, region) {
+  return holidayEvents(y, region).flatMap((h) => {
+    const out = [];
+    if (h.eve) out.push({ date: plusDays(h.date, -1), icon: h.icon, text: h.eve, kind: h.kind });
+    for (let i = 0; i < h.days; i++) out.push({ date: plusDays(h.date, i), icon: h.icon, text: h.each ? h.each(i) : h.text, kind: h.kind });
+    return out;
+  }).sort((a, b) => a.date - b.date);
 }
 const HOLIDAY_KINDS = ["civic", "everyday", "christian", "jewish", "muslim", "hindu"];
 const FAITHS = ["christian", "jewish", "muslim", "hindu"];
 function todaysHolidays(now = new Date()) {
   if (!HOLIDAY_KINDS.some((k) => prefs[k])) return [];
   const same = (a) => a.getFullYear() === now.getFullYear() && a.getMonth() === now.getMonth() && a.getDate() === now.getDate();
-  return holidaysFor(now.getFullYear(), holidayRegion()).filter((h) => same(h.date) && prefs[h.kind]);
+  // v221: last year's and next year's lists too: Hanukkah can run into January, and a holiday on
+  // January 1 begins the evening of December 31
+  const y = now.getFullYear(), r = holidayRegion();
+  return [y - 1, y, y + 1].flatMap((yy) => holidaysFor(yy, r)).filter((h) => same(h.date) && prefs[h.kind]);
 }
 function renderHoliday() {
   const line = document.getElementById("holiday-line");
@@ -550,13 +574,20 @@ function renderHolidayList() {
   if (!box || !isAdmin) return;
   const y = new Date().getFullYear();
   const fmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const rows = [y, y + 1].flatMap((yy) => holidaysFor(yy, holidayRegion()).map((h) => ({ ...h, yy })));
+  // v221: one row per holiday, with its whole span: "Fri, Dec 4 (evening) – Sat, Dec 12"
+  const rows = [y, y + 1].flatMap((yy) => holidayEvents(yy, holidayRegion()).map((h) => ({ ...h, yy, from: h.eve ? plusDays(h.date, -1) : h.date }))
+    .sort((a, b) => a.from - b.from));   // in order of when each begins, evening included
+  const span = (h) => {
+    const last = plusDays(h.date, h.days - 1);
+    if (!h.eve && h.days === 1) return [fmt.format(h.date)];
+    return [h.eve ? fmt.format(plusDays(h.date, -1)) + ", evening" : fmt.format(h.date), el("span", { class: "hl-to", text: "to " + fmt.format(last) })];
+  };
   let lastYear = null;
   box.replaceChildren(...rows.flatMap((h) => {
     const out = [];
     if (h.yy !== lastYear) { lastYear = h.yy; out.push(el("li", { class: "hl-year", text: String(h.yy) })); }
     out.push(el("li", {},
-      el("span", { class: "hl-date", text: fmt.format(h.date) }),
+      el("span", { class: "hl-date" }, ...span(h)),
       el("span", { class: "hl-text" }, el("span", { class: "holiday-icon", text: h.icon }), " " + h.text),
       el("span", { class: "hl-kind", text: KIND_LABEL[h.kind] + (prefs[h.kind] ? "" : " (off)") })));
     return out;
@@ -4289,7 +4320,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "220";
+const APP_VERSION = "221";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
