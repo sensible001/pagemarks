@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=221";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=221";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=222";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=222";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -459,7 +459,7 @@ const DIWALI = { 2026: [10, 8], 2027: [9, 29], 2028: [9, 17], 2029: [10, 5], 203
 // v221: a holiday can last several days (days) and begin the evening before (eve), as Jewish and
 // Muslim holidays do: "… begins tonight" on the day before, then a line on each of its days.
 // holidayEvents() lists them; holidaysFor() turns them into one line per day.
-const ORD = ["first", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
 function holidayEvents(y, region) {
   const list = [];
   const add = (kind, date, icon, text, more = {}) => { if (date) list.push({ date, icon, text, kind, days: 1, ...more }); };
@@ -514,9 +514,9 @@ function holidayEvents(y, region) {
   addAll("jewish", heb.get("Nisan 15"), "🫓", "Happy Passover", { days: region === "IL" ? 7 : 8, eve: "Passover begins tonight" });
   addAll("jewish", heb.get("Tishri 1"), "🍎", "Shanah Tovah, Happy Rosh Hashanah", { days: 2, eve: "Rosh Hashanah begins tonight" });
   addAll("jewish", heb.get("Tishri 10"), "✡️", "Yom Kippur", { eve: "Yom Kippur begins tonight" });
-  // Hanukkah: a candle each night, the first on the evening before its first day
-  addAll("jewish", heb.get("Kislev 25"), "🕎", "Happy Hanukkah", { days: 8, eve: "Hanukkah begins tonight: light the first candle",
-    each: (i) => (i < 7 ? `Happy Hanukkah · ${ORD[i + 1]} candle tonight` : "Happy Hanukkah · the last day") });
+  // Hanukkah: eight days, from the evening before the first. v222: which day it is, no reminders
+  addAll("jewish", heb.get("Kislev 25"), "🕎", "Happy Hanukkah", { days: 8, eve: "Hanukkah begins tonight",
+    each: (i) => (i < 7 ? `Happy Hanukkah · ${ORD[i]} day` : "Happy Hanukkah · the last day") });
   // Muslim (by the calculated calendar; local moon sighting can shift these by a day). Each begins at
   // sunset the evening before. Ramadan's greeting shows on its first day only, not all month.
   const isl = calendarDays(y, "islamic-umalqura");
@@ -530,13 +530,14 @@ function holidayEvents(y, region) {
 }
 const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 // One line per day: the evening before (if any), then each day of the holiday
+function dayLines(h) {
+  const out = [];
+  if (h.eve) out.push({ date: plusDays(h.date, -1), icon: h.icon, text: h.eve, kind: h.kind });
+  for (let i = 0; i < h.days; i++) out.push({ date: plusDays(h.date, i), icon: h.icon, text: h.each ? h.each(i) : h.text, kind: h.kind });
+  return out;
+}
 function holidaysFor(y, region) {
-  return holidayEvents(y, region).flatMap((h) => {
-    const out = [];
-    if (h.eve) out.push({ date: plusDays(h.date, -1), icon: h.icon, text: h.eve, kind: h.kind });
-    for (let i = 0; i < h.days; i++) out.push({ date: plusDays(h.date, i), icon: h.icon, text: h.each ? h.each(i) : h.text, kind: h.kind });
-    return out;
-  }).sort((a, b) => a.date - b.date);
+  return holidayEvents(y, region).flatMap(dayLines).sort((a, b) => a.date - b.date);
 }
 const HOLIDAY_KINDS = ["civic", "everyday", "christian", "jewish", "muslim", "hindu"];
 const FAITHS = ["christian", "jewish", "muslim", "hindu"];
@@ -574,6 +575,7 @@ function renderHolidayList() {
   if (!box || !isAdmin) return;
   const y = new Date().getFullYear();
   const fmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const dfmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
   // v221: one row per holiday, with its whole span: "Fri, Dec 4 (evening) – Sat, Dec 12"
   const rows = [y, y + 1].flatMap((yy) => holidayEvents(yy, holidayRegion()).map((h) => ({ ...h, yy, from: h.eve ? plusDays(h.date, -1) : h.date }))
     .sort((a, b) => a.from - b.from));   // in order of when each begins, evening included
@@ -588,7 +590,10 @@ function renderHolidayList() {
     if (h.yy !== lastYear) { lastYear = h.yy; out.push(el("li", { class: "hl-year", text: String(h.yy) })); }
     out.push(el("li", {},
       el("span", { class: "hl-date" }, ...span(h)),
-      el("span", { class: "hl-text" }, el("span", { class: "holiday-icon", text: h.icon }), " " + h.text),
+      el("span", { class: "hl-text" }, el("span", { class: "holiday-icon", text: h.icon }), " " + h.text,
+        // v222: a holiday of more than one line: each day's line, as Home shows it
+        (h.eve || h.days > 1) ? el("ul", { class: "hl-days" }, ...dayLines(h).map((d) =>
+          el("li", {}, el("span", { class: "hl-day-date", text: dfmt.format(d.date) }), " " + d.text))) : null),
       el("span", { class: "hl-kind", text: KIND_LABEL[h.kind] + (prefs[h.kind] ? "" : " (off)") })));
     return out;
   }));
@@ -2339,7 +2344,8 @@ function buttonSend() {
     const recent = [...new Set([...pagemarks].sort((a, b) => dateOf(b) - dateOf(a)).map((b) => b.folder).filter(Boolean))].slice(0, 6);
     // Your Appearance and Font, so the panels match pagemarks.com
     const display = { theme: prefs.theme || "light", font: ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium",
-                      spacing: prefs.spacing === "roomy" ? "roomy" : "normal" };
+                      spacing: prefs.spacing === "roomy" ? "roomy" : "normal",
+                      size: ["large", "larger", "largest"].includes(prefs.size) ? prefs.size : "standard" };   // v222: Text size (button 1.18 and later)
     const data = { home, pages, folders: allFolderPaths(), recent, display };
     const key = JSON.stringify(data);
     if (key === buttonSentKey) return;
@@ -4320,7 +4326,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "221";
+const APP_VERSION = "222";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

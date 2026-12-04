@@ -754,7 +754,7 @@ body:not(.editing) .bm { grid-template-columns: 36px 1fr auto; }
 }
 .home-link .tile-fav { width: 24px; height: 24px; border-radius: 6px; }
 .home-link .tile-fav img { width: 16px; height: 16px; }
-.home-title { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.home-title { font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
 .home-row .star-btn { flex: none; width: 1.7rem; height: 1.7rem; font-size: 1rem; opacity: 0; }
 .home-row:hover .star-btn, .home-row .star-btn:focus-visible { opacity: 1; }
 /* Stars appear only in Organize, on every device; the calm view stays clean */
@@ -1730,3 +1730,8 @@ html.mw760 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }
 /* v221: a holiday that lasts several days shows its end on a second line ("Fri, Dec 4, evening" / "to Sat, Dec 12") */
 .holiday-all-list li { grid-template-columns: 10rem 1fr auto; }
 .hl-to { display: block; }
+
+/* ---------- v222: Admin → Holidays across the full width, with each day's line ---------- */
+.hl-days { list-style: none; margin: 0.25rem 0 0.1rem; padding: 0; font-size: 0.9em; color: var(--muted); }
+.hl-days li { display: block; padding: 0.05rem 0; border: 0; }
+.hl-day-date { display: inline-block; min-width: 7rem; }
