@@ -1687,10 +1687,9 @@ body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
 /* v211: under Sign in with Google: you don't need Gmail */
 #screen-signin .signin-note { margin: 1.5rem auto 0; max-width: 30rem; font-size: 0.92rem; line-height: 1.5; }
 
-/* ---------- v216: section headings without small grey capitals ----------
-   Sidebar (Folders, Tags, Link health): bold grey, at the 16 px reading size.
-   Settings (Help, Display, Your Pagemarks…): bold dark and a little larger,
-   so they sit clearly above labels like "Text size" and "Font". */
-.sidebar h3, #dlg-settings section h3 { text-transform: none; letter-spacing: 0; font-weight: 700; }
-.sidebar h3 { font-size: 1rem; color: var(--muted); }
-#dlg-settings section h3 { font-size: 1.15rem; color: var(--ink); }
+/* ---------- v217: section headings, grey capitals, a little larger ----------
+   Same grey, bold, letter-spaced capitals as before (12.8 px), now sized to sit
+   with the 16 px reading text: 14 px in the sidebar (Folders, Tags, Link health),
+   15 px in Settings (Help, Display, Your Pagemarks…). */
+.sidebar h3 { font-size: 0.875rem; }
+#dlg-settings section h3 { font-size: 0.9375rem; }
