@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=213";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=213";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=214";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=214";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -360,7 +360,7 @@ function applyPrefs() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161513" : "#3f8069");
   for (const r of document.querySelectorAll('input[name="pref-size"]')) r.checked = r.value === (prefs.size || "standard");
   for (const r of document.querySelectorAll('input[name="pref-theme"]')) r.checked = r.value === theme;
-  const font = ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium";   // an older choice that's gone → Gentium Plus
+  const font = ["literata", "atkinson"].includes(prefs.font) ? prefs.font : "gentium";   // an older choice that's gone → Gentium Book Plus
   for (const r of document.querySelectorAll('input[name="pref-font"]')) r.checked = r.value === font;
   for (const r of document.querySelectorAll('input[name="pref-spacing"]')) r.checked = r.value === (prefs.spacing === "roomy" ? "roomy" : "normal");
   for (const k of HOLIDAY_KINDS) { const c = document.getElementById("pref-" + k); if (c) c.checked = !!prefs[k]; }
@@ -4094,7 +4094,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "213";
+const APP_VERSION = "214";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

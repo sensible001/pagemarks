@@ -13,7 +13,7 @@
   --warn-ink: #7a5a12;
   --danger: #a33a2b;
   --radius: 10px;
-  --font: "Gentium Plus", Cambria, Georgia, "Times New Roman", serif;
+  --font: "Gentium Book Plus", Cambria, Georgia, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +22,7 @@ html, body { margin: 0; padding: 0; }
 
 body {
   font-family: var(--font);
-  font-size: 17px;
+  font-size: 16px;   /* v214: one reading size, 16 px, for everything you read */
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
@@ -229,7 +229,7 @@ html.mw760 .sidebar { padding-right: 0; }
 
 .bm-body { min-width: 0; }
 .bm-title {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -728,7 +728,7 @@ body:not(.editing) .bm { grid-template-columns: 36px 1fr auto; }
 .home-group-title {
   display: flex; align-items: center; gap: 0.45rem;
   margin: 0 0.4rem 0.45rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--line);
-  font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 700;
+  font-size: 1rem; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 700;   /* v214: 16 px, like the Pagemarks under it */
 }
 .home-group.linked .home-group-title { cursor: pointer; }
 .home-group.linked .home-group-title:hover .hg-name { color: var(--accent); }
@@ -754,7 +754,7 @@ body:not(.editing) .bm { grid-template-columns: 36px 1fr auto; }
 }
 .home-link .tile-fav { width: 24px; height: 24px; border-radius: 6px; }
 .home-link .tile-fav img { width: 16px; height: 16px; }
-.home-title { font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+.home-title { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
 .home-row .star-btn { flex: none; width: 1.7rem; height: 1.7rem; font-size: 1rem; opacity: 0; }
 .home-row:hover .star-btn, .home-row .star-btn:focus-visible { opacity: 1; }
 /* Stars appear only in Organize, on every device; the calm view stays clean */
@@ -1159,10 +1159,10 @@ dialog label .row .btn { display: flex; align-items: center; }
 .lr-section { font-size: 1.05rem; margin: 1.6rem 0 0.6rem; }
 
 /* ---------- v128: Settings, one calm text size throughout ----------
-   Body text, lists, inputs and status lines share one petite size; buttons share one size;
-   sections and buttons get even, airy spacing. Section headings and the How-it-works
-   summaries keep their own styles. */
-#dlg-settings { --set-text: 0.92rem; --set-btn: 0.86rem; }
+   Body text, lists, inputs and status lines share one size (v214: the app's 16 px reading size);
+   buttons share one size; sections and buttons get even, airy spacing. Section headings and the
+   How-it-works summaries keep their own styles. */
+#dlg-settings { --set-text: 1rem; --set-btn: 0.86rem; }
 #dlg-settings p, #dlg-settings li, #dlg-settings label, #dlg-settings .status,
 #dlg-settings .guide-link, #dlg-settings .tribute, #dlg-settings .owner-note,
 #dlg-settings input[type="text"], #dlg-settings input[type="email"], #dlg-settings input[type="file"],
@@ -1449,7 +1449,7 @@ html.mw760 .admin-grid { grid-template-columns: 1fr; }
 body.quick #dlg-edit .https-note { margin: -0.3rem 0 0.6rem; }
 
 /* ---------- v161: Font (Settings → Display) ----------
-   Gentium Plus is the default. The others load only for people who choose them.
+   Gentium Book Plus is the default. The others load only for people who choose them.
    Everything follows the choice, the Pagemarks name beside the logo included. */
 html[data-font="literata"] { --font: "Literata", Georgia, serif; }
 html[data-font="atkinson"] { --font: "Atkinson Hyperlegible", system-ui, sans-serif; }
