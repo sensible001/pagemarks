@@ -13,7 +13,7 @@
   --warn-ink: #7a5a12;
   --danger: #a33a2b;
   --radius: 10px;
-  --font: "Gentium Book Plus", Cambria, Georgia, "Times New Roman", serif;
+  --font: "Gentium Plus", Cambria, Georgia, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -1449,7 +1449,7 @@ html.mw760 .admin-grid { grid-template-columns: 1fr; }
 body.quick #dlg-edit .https-note { margin: -0.3rem 0 0.6rem; }
 
 /* ---------- v161: Font (Settings → Display) ----------
-   Gentium Book Plus is the default. The others load only for people who choose them.
+   Gentium Plus is the default. The others load only for people who choose them.
    Everything follows the choice, the Pagemarks name beside the logo included. */
 html[data-font="literata"] { --font: "Literata", Georgia, serif; }
 html[data-font="atkinson"] { --font: "Atkinson Hyperlegible", system-ui, sans-serif; }
