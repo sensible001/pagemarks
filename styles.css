@@ -728,7 +728,7 @@ body:not(.editing) .bm { grid-template-columns: 36px 1fr auto; }
 .home-group-title {
   display: flex; align-items: center; gap: 0.45rem;
   margin: 0 0.4rem 0.45rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--line);
-  font-size: 1rem; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 700;   /* v214: 16 px, like the Pagemarks under it */
+  font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 700;   /* v223: 15.2 px, like the Pagemarks under it */
 }
 .home-group.linked .home-group-title { cursor: pointer; }
 .home-group.linked .home-group-title:hover .hg-name { color: var(--accent); }
