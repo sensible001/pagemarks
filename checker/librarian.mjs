@@ -153,11 +153,52 @@ const MAX_UNFILED = 300;       // Unfiled Pagemarks filed in the same review
 const MAX_FOLDER_CHANGES = 10;
 const MAX_MOVES = 40;
 
+// v218: folders whose names are the same or nearly the same, wherever they sit ("Gift", "Gifts",
+// "Family / Gift ideas"). Found here, by plain matching, so a long library can't hide them from the
+// AI; the AI then decides each group. Matching looks at the last part of each name, ignores small
+// words like "ideas" or "my", and treats singular and plural alike.
+const NAME_FILLER = new Set(["a", "an", "and", "the", "my", "our", "your", "for", "of", "to", "in", "on", "idea", "ideas",
+  "stuff", "thing", "things", "misc", "miscellaneous", "list", "lists", "link", "links", "page", "pages", "site", "sites",
+  "other", "others", "more", "new", "old", "general", "various", "etc", "saved", "favorite", "favorites", "favourite", "favourites"]);
+const NO_PLURAL = new Set(["news", "series", "species", "lens", "canvas", "atlas", "gas", "bus"]);
+function nameWords(path) {
+  const leaf = path.split(" / ").pop().toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ");
+  const out = new Set();
+  for (const w of leaf.split(/[^\p{L}\p{N}]+/u)) {
+    if (!w || NAME_FILLER.has(w)) continue;
+    let one = w.length > 3 && /[^siu]s$/.test(w) && !NO_PLURAL.has(w) ? w.slice(0, -1) : w;   // gifts → gift, stories → storie
+    if (NAME_FILLER.has(one)) continue;
+    if (one.length > 3) one = one.replace(/(?:ie|y)$/, "i");                                 // storie, story → stori; movie → movi
+    out.add(one);
+  }
+  return [...out];
+}
+function lookAlikeFolders(folders) {
+  const list = [...folders].map((p) => ({ p, w: nameWords(p) })).filter((x) => x.w.length);
+  const parent = list.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const [small, big] = list[i].w.length <= list[j].w.length ? [list[i].w, list[j].w] : [list[j].w, list[i].w];
+      // Same words, or one name is the other plus a single word ("Gifts" and "Christmas Gifts")
+      if (big.length - small.length <= 1 && small.every((w) => big.includes(w))) parent[find(i)] = find(j);
+    }
+  }
+  const groups = new Map();
+  list.forEach((x, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x.p); });
+  return [...groups.values()].filter((g) => g.length > 1)
+    .map((g) => g.sort((a, b) => a.localeCompare(b)).slice(0, 6))
+    .sort((a, b) => b.length - a.length || a[0].localeCompare(b[0]))
+    .slice(0, 15);
+}
+
 const REVIEW_SYSTEM = `You are the Librarian for Pagemarks, a calm app where people save web pages into folders.
 The person has already organized most of their pages by hand. Review the whole library and suggest only changes that clearly make it easier to find things. Be conservative: when in doubt, leave it alone. Fewer, better suggestions are best.
 
+Start with the "Look-alike folders" list, if there is one. Each line is a group of folders with the same or nearly the same name, even when they sit inside different parent folders (e.g. "Gifts", "Family / Gift ideas" and "Shopping / Gift"). For each group, look at the pages in those folders: if they hold the same kind of pages, merge them into one, keeping the clearest and fullest folder; keep them apart only if they clearly serve different purposes (e.g. "Garden / Tools" and "Software / Tools"). Put these merges first.
+
 You may suggest:
-- "merge": two folders that mean the same thing (e.g. "House Projects" and "Home & House Projects"). Merge the smaller or vaguer one into the other.
+- "merge": two folders that mean the same thing (e.g. "House Projects" and "Home & House Projects"), including folders with nearly the same name inside different parent folders. Merge the smaller or vaguer one into the other. To combine three folders, give two merges into the same folder.
 - "rename": a folder whose name is vague, misspelled or inconsistent with the rest.
 - moves: a page that is clearly in the wrong folder. You may also split a crowded folder (25 or more pages) by moving a clear group of its pages into a new subfolder "Parent / Child".
 - file: a folder for each Unfiled page, preferring existing folders.
@@ -200,7 +241,7 @@ async function reviewLibrary(ref, uid) {
 
   // Keep the request under the size where the AI's price goes up: every Unfiled Pagemark is
   // included, then filed ones from the most recently saved back, until the room runs out.
-  let room = MAX_PROMPT_CHARS - REVIEW_SYSTEM.length - folderLines.join("\n").length - 200
+  let room = MAX_PROMPT_CHARS - REVIEW_SYSTEM.length - folderLines.join("\n").length - 6000   // 6000: room for the look-alike list
     - unfiled.reduce((sum, b) => sum + lineFor(b, 9999).length + 1, 0);
   let keep = 0;
   for (const b of filed) {
@@ -211,8 +252,11 @@ async function reviewLibrary(ref, uid) {
   filed.splice(keep);
   const pages = [...filed, ...unfiled];
   const pageLines = pages.map(lineFor);
+  const alike = lookAlikeFolders(folders);
+  const alikeText = alike.length
+    ? `Look-alike folders (check these first; one group per line):\n${alike.map((g) => g.join("  |  ")).join("\n")}\n\n` : "";
   const answer = await callClaude(REVIEW_MODEL, REVIEW_SYSTEM,
-    `Folders (name, pages, flag):\n${folderLines.join("\n") || "(none yet)"}\n\nPages (number, folder, flag, title, address):\n${pageLines.join("\n")}`,
+    `${alikeText}Folders (name, pages, flag):\n${folderLines.join("\n") || "(none yet)"}\n\nPages (number, folder, flag, title, address):\n${pageLines.join("\n")}`,
     16000, "{", "}");
 
   // Check every suggestion against the rules before the person ever sees it

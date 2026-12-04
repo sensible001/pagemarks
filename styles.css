@@ -1603,6 +1603,7 @@ body:not(.editing) .bm .dot-ok, body:not(.editing) .bm .dot-pending { display: n
 .bm-meta .meta-why.why-unknown { color: var(--muted); }
 .bm-meta .meta-why.why-broken { color: var(--danger); }
 .bm-meta .meta-why.why-moved { color: var(--warn-ink); }
+.bm-meta .meta-why.why-archived { color: var(--muted); }   /* v218 */
 body.editing .bm-meta .meta-why.calm-only { display: none; }
 /* Organize sidebar: Working last, below a thin line */
 .health-list .health-working { margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--line); }
@@ -1693,3 +1694,17 @@ body:has(#update-bar:not([hidden])) .main { padding-bottom: 6.5rem; }
    15 px in Settings (Help, Display, Your Pagemarks…). */
 .sidebar h3 { font-size: 0.875rem; }
 #dlg-settings section h3 { font-size: 0.9375rem; }
+
+/* ---------- v218: the delete message on a phone: one slim line across the bottom ----------
+   (Centering with left: 50% squeezed it into a narrow, tall box.) Longer wording ends in "…".
+   Phone width: a narrow window, or html.mw760 when Text size zooms the page (see index.html). */
+@media (max-width: 760px) {
+  .undo-bar { left: 0.75rem; right: 0.75rem; transform: none; max-width: none; bottom: 0.75rem; padding: 0.35rem 0.4rem 0.35rem 0.9rem; gap: 0.5rem; }
+  #undo-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .undo-bar .btn { flex: none; }
+  body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }
+}
+html.mw760 .undo-bar { left: 0.75rem; right: 0.75rem; transform: none; max-width: none; bottom: 0.75rem; padding: 0.35rem 0.4rem 0.35rem 0.9rem; gap: 0.5rem; }
+html.mw760 #undo-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.mw760 .undo-bar .btn { flex: none; }
+html.mw760 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }

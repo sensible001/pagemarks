@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=217";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=217";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=218";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=218";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -1298,7 +1298,7 @@ function linkBadge(b) {
 }
 
 function renderItem(b) {
-  const host = hostOf(b.url);
+  const host = hostOf(b.archivedFrom || b.url);   // v218: an archived copy still shows the original site
   const safeHref = parseUrl(b.url) ? parseUrl(b.url).href : "#";
   const s = linkStatus(b);
 
@@ -1325,6 +1325,7 @@ function renderItem(b) {
 
   const meta = el("div", { class: "bm-meta" });
   meta.append(host);
+  if (b.archivedFrom) meta.append(el("span", { class: "meta-why why-archived", text: " · Archived copy" }));
   // What's wrong, in a quiet word after the address (Organize shows these as pills instead).
   // "Couldn't check" has no pill, so its word shows in Organize too.
   const why = s === "broken" ? [certWarning(b) ? "Security warning" : "Broken", "why-broken"] : s === "moved" ? ["Moved", "why-moved"]
@@ -1369,6 +1370,7 @@ function renderItem(b) {
     const reason = !b.markedBroken && b.link && b.link.reason ? `: ${b.link.reason}` : "";
     const fix = el("div", { class: "fix-row" },
       el("span", { text: b.markedBroken ? "You marked this page as broken." : `This page no longer loads${reason}.` }), " ", archiveLink());
+    if (b.link && b.link.archiveUrl) fix.append(" ", el("button", { class: "btn small", text: "Use the archived copy", onclick: () => useArchive(b) }));
     if (b.markedBroken) fix.append(" ", el("button", { class: "btn small", text: "Not broken", onclick: () => setMarkedBroken(b, false) }));
     fix.append(" ", delBtn());
     body.append(fix);
@@ -1384,6 +1386,13 @@ function renderItem(b) {
       el("button", { class: "btn small", text: "It works", onclick: () => setConfirmed(b, true) }), " ",
       el("button", { class: "btn small", text: "Mark as broken", onclick: () => setMarkedBroken(b, true) }), " ",
       archiveLink()));
+  }
+  if (b.archivedFrom) {
+    const when = snapshotDate(b.url);
+    body.append(el("div", { class: "fix-row edit-only" },
+      el("span", { text: `This opens the Internet Archive's copy${when ? " from " + fmtDate(when) : ""}, because the original page no longer loads. The original address was ` }),
+      el("span", { class: "mono", text: hostOf(b.archivedFrom) + (parseUrl(b.archivedFrom)?.pathname || "") }), ". ",
+      el("button", { class: "btn small", text: "Use the original address", onclick: () => useOriginal(b) })));
   }
   if (confirmedOk(b)) {
     const until = new Date(confirmedOn(b).getTime() + CONFIRM_DAYS * 24 * 3600 * 1000);
@@ -1502,6 +1511,41 @@ async function useAlt(b) {
       updatedAt: serverTimestamp()
     });
     toast("Switched to " + u.hostname + ".");
+  } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
+}
+
+// ---------- v218: keep a page that now lives only in the Internet Archive ----------
+// The Pagemark's address becomes the archived copy the checker found (always https), so it opens
+// and checks like any working page. Title, folder, notes, tags, star and pin stay. The original
+// address is kept in archivedFrom; "Use the original address" (Organize) switches back.
+const archiveHttps = (u) => String(u || "").replace(/^http:\/\/web\.archive\.org\//i, "https://web.archive.org/");
+function snapshotDate(u) {
+  const m = /web\.archive\.org\/web\/(\d{4})(\d{2})(\d{2})/i.exec(u || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+async function useArchive(b) {
+  const u = parseUrl(archiveHttps(b.link && b.link.archiveUrl));
+  if (!u) return;
+  try {
+    await updateDoc(doc(pmCol(), b.id), {
+      url: u.href, normUrl: normalizeUrl(u.href), archivedFrom: b.url,
+      link: { status: "ok", code: 200, finalUrl: "", reason: "", fails: 0, archiveUrl: "", risk: null, reg: null, scan: null, drift: null, browser: null },
+      markedBroken: false, confirmedWorking: null, riskOk: null, changeOk: null,
+      updatedAt: serverTimestamp()
+    });
+    toast("Done. It now opens the archived copy, and it's listed under Working.");
+  } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
+}
+async function useOriginal(b) {
+  const u = parseUrl(b.archivedFrom);
+  if (!u) return;
+  try {
+    await updateDoc(doc(pmCol(), b.id), {
+      url: u.href, normUrl: normalizeUrl(u.href), archivedFrom: null, link: { status: "pending" },
+      markedBroken: false, confirmedWorking: null, riskOk: null, changeOk: null,
+      updatedAt: serverTimestamp()
+    });
+    toast("Back to the original address. The link check will look at it tonight.");
   } catch (e) { console.error(e); toast("Couldn't change it. Are you online?"); }
 }
 
@@ -2871,7 +2915,7 @@ $("#form-edit").addEventListener("submit", async (e) => {
   if (editingId) {
     const before = pagemarks.find((x) => x.id === editingId);
     if (before && (before.folder || "") !== data.folder) data.folderMovedAt = serverTimestamp();
-    if (before && normalizeUrl(before.url) !== data.normUrl) { data.link = { status: "pending" }; data.markedBroken = false; data.confirmedWorking = null; data.riskOk = null; data.changeOk = null; }
+    if (before && normalizeUrl(before.url) !== data.normUrl) { data.link = { status: "pending" }; data.markedBroken = false; data.confirmedWorking = null; data.riskOk = null; data.changeOk = null; if (before.archivedFrom) data.archivedFrom = null; }
     ref = doc(pmCol(), editingId);
     write = () => updateDoc(ref, data);
   } else {
@@ -2953,15 +2997,15 @@ async function trashPagemarks(list, msg) {
   const ids = new Set(list.map((b) => b.id));
   const sent = writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: serverTimestamp() }));
   sent.catch((e) => { console.error(e); hideUndo(); toast("Couldn't delete. Please try again."); });
-  if (msg) showUndo(msg, () => restorePagemarks(list.filter((b) => ids.has(b.id)), null));
+  if (msg) showUndo(msg, () => restorePagemarks(list.filter((b) => ids.has(b.id)), null), list.length === 1 ? "Moved to Recently deleted." : msg);
   try { await dropEmptiedFolders(list); } catch (e) { console.error(e); }
 }
-async function restorePagemarks(list, msg) {
+async function restorePagemarks(list, msg, shortMsg) {
   if (!list.length) return;
   // v196: like deleting, this doesn't wait for the database before saying it's done
   writeAll(list, (batch, ref) => batch.update(ref, { deletedAt: null }))
     .catch((e) => { console.error(e); hideUndo(); toast("Couldn't restore. Please try again."); });
-  if (msg) showUndo(msg, null);
+  if (msg) showUndo(msg, null, shortMsg);
 }
 async function eraseForGood(list) {
   try { await writeAll(list, (batch, ref) => batch.delete(ref)); }
@@ -2984,7 +3028,7 @@ function renderTrash() {
     const title = el("div", { class: "title-line" }, el("div", { class: "title-text" },
       el("a", { class: "bm-title", href: parseUrl(b.url) ? parseUrl(b.url).href : "#", target: "_blank", rel: "noopener noreferrer", text: plainTitle(b.title) || hostOf(b.url) })));
     const actions = el("div", { class: "bm-actions" },
-      el("button", { class: "btn small", text: "Restore", onclick: () => restorePagemarks([b], `“${plainTitle(b.title) || hostOf(b.url)}” is back in ${b.folder ? "“" + nameOf(b.folder) + "”" : "Unfiled"}.`) }),
+      el("button", { class: "btn small", text: "Restore", onclick: () => restorePagemarks([b], `“${plainTitle(b.title) || hostOf(b.url)}” is back in ${b.folder ? "“" + nameOf(b.folder) + "”" : "Unfiled"}.`, `Back in ${b.folder ? "“" + nameOf(b.folder) + "”" : "Unfiled"}.`) }),
       el("button", { class: "btn small danger", text: "Delete now", onclick: async () => {
         if (await ask({ title: "Delete it for good?", text: `“${plainTitle(b.title) || hostOf(b.url)}” will be erased. This can't be undone.`, ok: "Delete now", danger: true })) eraseForGood([b]);
       } }));
@@ -3005,18 +3049,43 @@ $("#trash-empty").addEventListener("click", async () => {
   await eraseForGood([...trashed]);
 });
 
-// The quiet message at the bottom after a delete (or Use https for all): it stays until you close it,
-// do something else, or another message replaces it, and it doesn't block the page.
-let undoFn = null;
-function showUndo(msg, fn) {
-  $("#undo-text").textContent = msg;
+// The quiet message at the bottom after a delete (or Use https for all). It doesn't block the page.
+// v218: it closes by itself after 10 seconds on a computer and 6 on a phone (nothing is lost:
+// deleted Pagemarks wait in Recently deleted). The countdown pauses while the pointer is over it
+// or Undo has keyboard focus. It also closes when you close it, go somewhere else, or another
+// message replaces it. On a phone it's one slim line, with the shorter wording if one is given.
+let undoFn = null, undoTimer = null, undoEnds = 0, undoLeft = 0;
+// A phone-width screen: the same test as the layout (a narrow window, or a narrow one once Text size zooms it)
+const narrowScreen = () => window.matchMedia("(max-width: 760px)").matches || document.documentElement.classList.contains("mw760");
+function startUndoTimer(ms) {
+  clearTimeout(undoTimer);
+  undoEnds = Date.now() + ms;
+  undoTimer = setTimeout(hideUndo, ms);
+}
+function pauseUndoTimer() {
+  if (!undoTimer) return;
+  clearTimeout(undoTimer); undoTimer = null;
+  undoLeft = Math.max(0, undoEnds - Date.now());
+}
+function resumeUndoTimer() {
+  if ($("#undo-bar").hidden || undoTimer) return;
+  if ($("#undo-bar").matches(":hover, :focus-within")) return;
+  startUndoTimer(Math.max(undoLeft, 3000));   // always a moment to read it again
+}
+function showUndo(msg, fn, shortMsg) {
+  $("#undo-text").textContent = narrowScreen() && shortMsg ? shortMsg : msg;
   undoFn = fn;
   $("#undo-btn").hidden = !fn;
   $("#undo-bar").hidden = false;
+  startUndoTimer(narrowScreen() ? 6000 : 10000);
 }
-function hideUndo() { $("#undo-bar").hidden = true; undoFn = null; }
+function hideUndo() { clearTimeout(undoTimer); undoTimer = null; $("#undo-bar").hidden = true; undoFn = null; }
 $("#undo-btn").addEventListener("click", async () => { const f = undoFn; hideUndo(); if (f) await f(); });
 $("#undo-close").addEventListener("click", hideUndo);
+$("#undo-bar").addEventListener("mouseenter", pauseUndoTimer);
+$("#undo-bar").addEventListener("mouseleave", resumeUndoTimer);
+$("#undo-bar").addEventListener("focusin", pauseUndoTimer);
+$("#undo-bar").addEventListener("focusout", () => setTimeout(resumeUndoTimer, 0));
 
 // ---------- Use https for all that offer it (Not secure view) ----------
 // Only addresses whose secure version the checker found working. One that's also saved with https
@@ -4094,7 +4163,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "217";
+const APP_VERSION = "218";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

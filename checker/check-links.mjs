@@ -24,7 +24,10 @@ const TIMEOUT_MS = 20000;
 const PARALLEL = 8;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 PagemarksLinkChecker";
 
+// v218: an Internet Archive copy often redirects to a nearby snapshot date; that's the same page
+const WAYBACK = /^https?:\/\/web\.archive\.org\/web\/\d+[a-z_]*\//i;
 function sameishPlace(a, b) {
+  if (WAYBACK.test(a) && WAYBACK.test(b)) return a.replace(WAYBACK, "") === b.replace(WAYBACK, "");
   try {
     const A = new URL(a), B = new URL(b);
     const host = (u) => u.hostname.replace(/^www\./, "").toLowerCase();
@@ -112,6 +115,22 @@ function otherWww(url) {
     if (u.protocol !== "https:") return "";
     u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : "www." + u.hostname;
     return u.href;
+  } catch { return ""; }
+}
+
+// v218: where the weekly real-browser visit (if it's recent) says a broken page now lives, or ""
+function browserMove(url, br) {
+  if (!br || !br.finalUrl || !br.title || Date.now() - millis(br.at) > 9 * 24 * 3600 * 1000) return "";
+  if (NOT_FOUND.test(br.title) || GATE.test(br.title)) return "";
+  try {
+    const A = new URL(url), B = new URL(br.finalUrl);
+    if (!/^https?:$/.test(B.protocol)) return "";
+    if (registered(A.hostname.toLowerCase()) !== registered(B.hostname.toLowerCase())) return "";   // same website only
+    const path = B.pathname.replace(/\/+$/, "");
+    if (!path || /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?|index\.\w+|home)$/i.test(path)) return "";   // a home page: the original is gone
+    if (/sign[-_]?in|log[-_]?in|account|auth|search|404|not[-_]?found|error/i.test(path)) return "";
+    if (sameishPlace(url, br.finalUrl)) return "";
+    return B.href;
   } catch { return ""; }
 }
 
@@ -477,6 +496,14 @@ async function worker() {
     let reason = result.reason;
     if (safety.drift?.kind === "notFound" && (shown === "ok" || shown === "moved" || shown === "unknown")) {
       shown = "broken"; reason = "the page says it can't be found";
+    }
+    // v218: broken for the checker, but the weekly real-browser visit was sent on to another page on
+    // the same website (a redirect done by the page's own script, which the checker can't follow).
+    // If that page isn't the home page, a sign-in screen or a "not found" page, call it Moved, so the
+    // app offers "Update link" to the new address.
+    if (shown === "broken" && !result.cert) {
+      const moved = browserMove(url, br);
+      if (moved) { shown = "moved"; result.finalUrl = moved; reason = ""; }
     }
     const link = {
       status: shown,
