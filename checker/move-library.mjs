@@ -13,6 +13,7 @@
 // The new account must have no Pagemarks yet, so nothing is ever mixed together or overwritten.
 // Privacy: the log prints counts only.
 import { start, pickEmail, isEmail, DRY, accountFor, listTree, writeAll, plural } from "./people-common.mjs";
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 
 const FROM = pickEmail("from"), TO = pickEmail("to");
 if (!isEmail(FROM) || !isEmail(TO)) { console.error("Give both email addresses."); process.exit(1); }
@@ -49,6 +50,7 @@ console.log(`Found ${plural(pagemarks.length, "Pagemark")} and ${plural(docs.len
 console.log(`Also: ${got.invite ? "an invite" : "no invite"}, ${got.librarian ? "their suggestions count" : "no suggestions count"}, ${got.refusals ? "a refused-save count" : "no refused saves"}.`);
 if (DRY) {
   console.log("Nothing was changed (\"Just report\" was Yes). Run again and choose No to move them.");
+  await recordRun(db, "moveLibrary", "Report only: nothing changed.");
   process.exit(0);
 }
 
@@ -78,3 +80,4 @@ await db.recursiveDelete(oldUser);
 await writeAll(db, [[side.librarian[0], null], [side.refusals[0], null], [side.invite[0], null]]);
 console.log(`Moved ${plural(pagemarks.length, "Pagemark")} and everything else to the new account, invited the new email, and removed the old account's copy and invite.`);
 console.log("Done. They can now sign in with the new email.");
+await recordRun(db, "moveLibrary", `Moved ${plural(pagemarks.length, "Pagemark")} to a new email.`);

@@ -11,6 +11,7 @@ import { isQuota } from "./quiet-quota.mjs";   // first, so it covers everything
 import { FILE_MODEL, REVIEW_MODEL, MAX_PROMPT_CHARS } from "./ai-config.mjs";   // which model each visit uses
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 
 const MAX_PER_ASK = 2000;   // Pagemarks looked at per ask
 const CHUNK = 200;          // Pagemarks per AI request
@@ -195,7 +196,7 @@ function lookAlikeFolders(folders) {
 const REVIEW_SYSTEM = `You are the Librarian for Pagemarks, a calm app where people save web pages into folders.
 The person has already organized most of their pages by hand. Review the whole library and suggest only changes that clearly make it easier to find things. Be conservative: when in doubt, leave it alone. Fewer, better suggestions are best.
 
-Start with the "Look-alike folders" list, if there is one. Each line is a group of folders with the same or nearly the same name, even when they sit inside different parent folders (e.g. "Gifts", "Family / Gift ideas" and "Shopping / Gift"). For each group, look at the pages in those folders: if they hold the same kind of pages, merge them into one, keeping the clearest and fullest folder; keep them apart only if they clearly serve different purposes (e.g. "Garden / Tools" and "Software / Tools"). Put these merges first.
+Start with the "Look-alike folders" list, if there is one. Each line is a group of folders with the same or nearly the same name, even when they sit inside different parent folders (e.g. "Gifts", "Family / Gift ideas" and "Shopping / Gift"). For each group, look at the pages in those folders: if they hold the same kind of pages, merge them into one, keeping the clearest and fullest folder; keep them apart only if they clearly serve different purposes (e.g. "Garden / Tools" and "Software / Tools"). Put these merges first. Every group must end up either merged or listed under "kept" with the folders you left apart and a short plain reason, under 15 words.
 
 You may suggest:
 - "merge": two folders that mean the same thing (e.g. "House Projects" and "Home & House Projects"), including folders with nearly the same name inside different parent folders. Merge the smaller or vaguer one into the other. To combine three folders, give two merges into the same folder.
@@ -214,6 +215,7 @@ Rules:
 
 Reply with JSON only:
 {"folders":[{"type":"merge","from":"A","into":"B","why":"..."},{"type":"rename","from":"A","to":"B","why":"..."}],
+ "kept":[{"folders":["A","Parent / A"],"why":"..."}],
  "moves":[{"i":3,"to":"Folder / Sub","why":"..."}],
  "file":[{"i":7,"f":"Folder"}]}`;
 
@@ -277,6 +279,17 @@ async function reviewLibrary(ref, uid) {
     folderOut.push({ k: "f" + folderOut.length, type, from, to, why, n });
     after.delete(from); after.add(to);
   }
+  // v219: look-alike folders left apart, with why, shown under "Also checked". Only folders that still
+  // exist and aren't part of a merge or rename above.
+  const changed = new Set(folderOut.map((x) => x.from));
+  const keptOut = [];
+  for (const g of Array.isArray(answer.kept) ? answer.kept : []) {
+    if (keptOut.length >= 15) break;
+    const names = [...new Set((Array.isArray(g && g.folders) ? g.folders : []).map((f) => cleanFolder(f, folders)))]
+      .filter((f) => f && folders.has(f) && !changed.has(f)).slice(0, 6);
+    if (names.length < 2) continue;
+    keptOut.push({ folders: names, why: String(g.why || "").replace(/\s+/g, " ").trim().slice(0, 140) });
+  }
   const moves = [];
   for (const m of Array.isArray(answer.moves) ? answer.moves : []) {
     if (moves.length >= MAX_MOVES) break;
@@ -303,7 +316,7 @@ async function reviewLibrary(ref, uid) {
   if (filedN) await batch.commit();
 
   await db.doc(`users/${uid}/meta/review`).set({
-    status: "ready", at: FieldValue.serverTimestamp(), folders: folderOut, moves, filed: filedN, decided: {}, undo: null
+    status: "ready", at: FieldValue.serverTimestamp(), folders: folderOut, kept: keptOut, moves, filed: filedN, decided: {}, undo: null
   });
   const made = folderOut.length + moves.length + filedN;
   await ref.update({ status: "done", made, lastMode: "library", mode: FieldValue.delete(), finishedAt: FieldValue.serverTimestamp() });
@@ -316,4 +329,6 @@ if (waiting.empty) {
 } else {
   console.log(`${waiting.size} request(s) waiting.`);
   for (const d of waiting.docs) await serve(d.ref);
+  // Only runs that answered someone leave a note (it checks every 15 minutes)
+  await recordRun(db, "suggestions", `Answered ${waiting.size} ${waiting.size === 1 ? "request" : "requests"}.`);
 }

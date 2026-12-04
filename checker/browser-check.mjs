@@ -7,6 +7,7 @@
 // Privacy: this repository is public, so the log only prints totals, never web addresses.
 
 import "./quiet-quota.mjs";   // first, so it covers everything below
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 const PARALLEL = 4;
 const PAGE_TIMEOUT_MS = 25000;
 const SETTLE_MS = 6000;   // time for scripted redirects to happen
@@ -83,6 +84,7 @@ async function main() {
   await Promise.all(Array.from({ length: PARALLEL }, worker));
   await browser.close();
   console.log(`Done. Opened: ${totals.opened}, couldn't open: ${totals.failed}, ended up on a different website: ${totals.elsewhere}.`);
+  await recordRun(db, "browserCheck", `${totals.opened} opened, ${totals.failed} couldn't open, ${totals.elsewhere} ended up on another website.`);
   process.exit(0);
 }
 

@@ -1708,3 +1708,11 @@ html.mw760 .undo-bar { left: 0.75rem; right: 0.75rem; transform: none; max-width
 html.mw760 #undo-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.mw760 .undo-bar .btn { flex: none; }
 html.mw760 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }
+
+/* ---------- v219: Admin → Automatic jobs, and "Also checked" in Suggestions ---------- */
+#jobs-table td:nth-child(3), #jobs-table td:nth-child(4) { white-space: nowrap; }
+#jobs-table td:first-child, #jobs-table th { white-space: nowrap; }
+.job-summary { color: var(--muted); }
+.job-late { color: var(--danger); font-weight: 700; }
+.jobs-note { margin-top: 0.75rem; }
+.lr-kept-intro { margin: 0 0 0.4rem; }

@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=218";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=218";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=219";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=219";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -3137,6 +3137,7 @@ function openAdmin() {
   $("#admin-page").hidden = false;
   renderHolidayList();
   renderAiCard();
+  renderJobsCard();
   window.scrollTo(0, 0);
   $("#admin-page h1").focus?.();
 }
@@ -3156,6 +3157,61 @@ const aiName = (p) => p.name.replace(/^Claude\s+/, "");   // every model on the 
 const aiCost = (p, v) => (v.tin * p.input + v.tout * p.output) / 1e6;
 const fmtCost = (x) => x < 0.005 ? "under 1¢" : x < 1 ? `${Math.round(x * 100)}¢` : `$${x.toFixed(2)}`;
 const fmtRate = (n) => "$" + (Number.isInteger(n) ? n : Number.isInteger(n * 100) ? n.toFixed(2) : n);
+// ---------- v219: Admin → Automatic jobs ----------
+// One line per job: what it does, when it runs (from the workflow's schedule, shown in your own time,
+// so summer time is handled), where it runs, and its last run. Each job saves that last line itself
+// (checker/job-status.mjs) in users/{uid}/meta/jobs, which this card asks for with watch: true.
+// "on" is where the job lives today; the last run says where it actually ran. When a job moves to
+// Firebase, change its "on" here too.
+const JOBS = [
+  { id: "checkLinks", name: "Link check", what: "Checks every Pagemark: working, moved, broken or may be unsafe.", cron: "17 7 * * *", on: "GitHub" },
+  { id: "browserCheck", name: "Browser check", what: "Opens every Pagemark in a real browser, to see where it really ends up.", cron: "11 5 * * 0", on: "GitHub" },
+  { id: "backup", name: "Daily backup", what: "Copies everyone's Pagemarks to a private backup, kept 14 days.", cron: "47 6 * * *", on: "GitHub" },
+  { id: "offsiteBackup", name: "Outside backup", what: "A locked copy of everything, kept 12 weeks in a private storage area.", cron: "23 4 * * 1", on: "GitHub" },
+  { id: "aiPrices", name: "AI prices", what: "Reads the AI price list for the card below.", cron: "23 8 * * 1", on: "GitHub" },
+  { id: "suggestions", name: "Suggestions", what: "Answers Ask for suggestions. Notes only runs that answered someone.", when: "Looks every 15 minutes", on: "GitHub" },
+  { id: "restore", name: "Restore Pagemarks", what: "Brings back a library from a daily backup.", when: "When you run it", on: "GitHub" },
+  { id: "moveLibrary", name: "Move a library", what: "Moves someone's Pagemarks to a new email.", when: "When you run it", on: "GitHub" },
+  { id: "erasePerson", name: "Erase a person", what: "Erases someone and everything of theirs.", when: "When you run it", on: "GitHub" },
+];
+// "17 7 * * 1" (minute, hour in UTC, any day or one weekday) → "Mondays, 3:17 AM" in your own time
+function cronWhen(cron) {
+  const [m, h, , , dow] = cron.split(" ");
+  const now = new Date();
+  const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), +h, +m));
+  if (dow !== "*") at.setUTCDate(at.getUTCDate() + ((+dow - at.getUTCDay() + 7) % 7));   // that weekday, in UTC
+  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (dow === "*") return "Every night, " + time;
+  return at.toLocaleDateString(undefined, { weekday: "long" }) + "s, " + time;
+}
+const cronDays = (cron) => (cron.split(" ")[4] === "*" ? 1 : 7);
+async function renderJobsCard() {
+  if (!isAdmin || !user) return;
+  const ref = doc(db, "users", user.uid, "meta", "jobs");
+  let d = {};
+  try { const s = await getDoc(ref); if (s.exists()) d = s.data(); } catch (err) { console.error(err); }
+  if (d.watch !== true) { try { await setDoc(ref, { watch: true }, { merge: true }); } catch (err) { console.error(err); } }
+  const runs = d.runs || {};
+  let late = 0;
+  const rows = JOBS.map((j) => {
+    const r = runs[j.id];
+    const at = r && r.at && r.at.toDate ? r.at.toDate() : null;
+    let last = "Not noted yet";
+    if (at) {
+      const isLate = j.cron && Date.now() - at.getTime() > (cronDays(j.cron) * 24 + 6) * 3600e3;
+      if (isLate) late++;
+      last = [el("span", { class: isLate ? "job-late" : "", text: (isLate ? "Late: " : "") + at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) }),
+        r.summary ? el("span", { class: "job-summary", text: " · " + r.summary }) : "",
+        r.ok === false ? el("span", { class: "job-late", text: " · didn't finish" }) : ""];
+    }
+    return [el("strong", { text: j.name }), j.what, j.cron ? cronWhen(j.cron) : j.when, (r && r.where) || j.on, last];
+  });
+  $("#jobs-table").replaceChildren(aiTable(["Job", "What it does", "When", "Runs on", "Last run"], rows, 99));
+  $("#jobs-note").textContent = late
+    ? "“Late” means a job hasn't finished on time. On GitHub, open Actions to see what happened."
+    : "If a job fails, GitHub also emails you.";
+}
+
 function aiTable(head, rows, numFrom) {   // columns from numFrom on hold numbers, set to the right
   return el("table", { class: "ai-table" },
     el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= numFrom ? "num" : "", text: h })))),
@@ -3750,6 +3806,18 @@ function renderLibReview() {
           m.why ? el("span", { class: "lr-why", text: m.why }) : null),
         lrButtons([m], "Accept", `move ${m.title} to ${m.to}`))))));
   }
+  // v219: folders with look-alike names that the review looked at and left as they are, with why.
+  // Just for reading: there's nothing to accept.
+  const kept = open && Array.isArray(libReview.kept) ? libReview.kept.filter((x) => Array.isArray(x.folders) && x.folders.length > 1) : [];
+  if (kept.length) {
+    groups.push(el("h3", { class: "lr-section", text: "Also checked" }));
+    groups.push(el("section", { class: "rv-group lr-kept" },
+      el("p", { class: "muted lr-kept-intro", text: "Folders with look-alike names that were left as they are:" }),
+      el("ul", { class: "rv-list" }, ...kept.map((x) => el("li", { class: "lr-row" },
+        el("div", { class: "lr-main" },
+          el("span", { class: "lr-what", text: x.folders.map((f) => "“" + f + "”").join(", ").replace(/, (?=[^,]*$)/, " and ") }),
+          x.why ? el("span", { class: "lr-why", text: x.why }) : null))))));
+  }
   // Folders for Unfiled Pagemarks, grouped by folder. "Change folder…" picks a different one first.
   if (unf.length) {
     groups.push(el("h3", { class: "lr-section", text: `For your Unfiled Pagemarks (${unf.length})` }));
@@ -4163,7 +4231,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "218";
+const APP_VERSION = "219";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

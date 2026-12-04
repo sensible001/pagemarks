@@ -7,6 +7,7 @@
 // Privacy: this repository is public, so the log only prints totals, never titles or addresses.
 
 import "./quiet-quota.mjs";   // first, so it covers everything below
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
@@ -71,3 +72,4 @@ const old = (await backups.where("date", "<", cutoff).get()).docs;
 await deleteDocs(old);
 
 console.log(`Backed up ${saved} Pagemarks for ${people} ${people === 1 ? "person" : "people"} (${docsWritten} backup documents). Removed ${old.length} older than ${KEEP_DAYS} days.`);
+await recordRun(db, "backup", `Copied ${saved} Pagemarks for ${people} ${people === 1 ? "person" : "people"}.`);

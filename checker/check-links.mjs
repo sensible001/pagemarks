@@ -5,6 +5,7 @@
 // Privacy: this repository is public, so the log only prints totals, never web addresses.
 
 import "./quiet-quota.mjs";   // first, so it covers everything below
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { allowedSite, setExtraAllowed } from "../allowed-sites.js";
@@ -580,4 +581,5 @@ const missed = Object.entries(backupTotals.missed).map(([r, n]) => `${n} ${r}`).
 console.log(`Backup site icons: ${backupTotals.found} of ${backupTotals.tried} found${missed ? "; not used: " + missed : ""}.`);
 console.log(`Not secure (http): ${httpTotals.total}; the secure version works for ${httpTotals.yes}.`);
 console.log(`Looks very different: ${safetyTotals.changed}. Says "not found" (counted as broken): ${safetyTotals.notFound}.`);
+await recordRun(db, "checkLinks", `${totals.ok + totals.moved + totals.broken + totals.unknown} checked: ${totals.ok} working, ${totals.moved} moved, ${totals.broken} broken, ${totals.unknown} couldn't check.`);
 process.exit(0);

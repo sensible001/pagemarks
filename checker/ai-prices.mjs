@@ -7,6 +7,7 @@
 // Privacy: this repository is public, so the log only prints counts.
 import { pathToFileURL } from "node:url";
 import { FILE_MODEL, REVIEW_MODEL } from "./ai-config.mjs";
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 
 export const PRICES_URL = "https://platform.claude.com/docs/en/about-claude/pricing.md";
 export const PRICES_PAGE = "https://platform.claude.com/docs/en/about-claude/pricing";
@@ -130,6 +131,7 @@ async function main() {
     await d.ref.set(update, { merge: true });
   }
   console.log(`AI prices: ${prices.length} price rows, ${models.length} models, saved for ${docs.length} ${docs.length === 1 ? "person" : "people"}.`);
+  await recordRun(db, "aiPrices", `Read ${prices.length} prices and ${models.length} models.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

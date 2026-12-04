@@ -12,6 +12,7 @@
 // within 12 weeks. This can't be undone, so download their Pagemarks first if they want them.
 // Privacy: the log prints counts only.
 import { start, pickEmail, isEmail, DRY, accountFor, listTree, writeAll, plural } from "./people-common.mjs";
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 
 const EMAIL = pickEmail("email"), CONFIRM = pickEmail("confirm");
 if (!isEmail(EMAIL)) { console.error("Give the person's email."); process.exit(1); }
@@ -35,6 +36,7 @@ console.log(`Found ${plural(pagemarks, "Pagemark")}, ${plural(docs.length - page
 console.log(`Also: ${hasInvite ? "an invite" : "no invite"}, ${hasLibrarian ? "their suggestions count" : "no suggestions count"}, ${hasRefusals ? "a refused-save count" : "no refused saves"}, ${uid ? "a sign-in record" : "no sign-in record"}.`);
 if (DRY) {
   console.log("Nothing was changed (\"Just report\" was Yes). Run again and choose No to erase.");
+  await recordRun(db, "erasePerson", "Report only: nothing changed.");
   process.exit(0);
 }
 
@@ -45,3 +47,4 @@ await writeAll(db, backups.map((d) => [d.ref, null]));
 if (uid) await auth.deleteUser(uid);
 console.log(`Erased ${plural(pagemarks, "Pagemark")} and everything else for that person, including ${plural(backups.length, "daily backup document")} and their sign-in record.`);
 console.log("The weekly outside copies age out within 12 weeks. Done.");
+await recordRun(db, "erasePerson", `Erased one person: ${plural(pagemarks, "Pagemark")} and their backups.`);

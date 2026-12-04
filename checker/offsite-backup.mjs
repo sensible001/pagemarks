@@ -7,6 +7,7 @@
 // private repository, so a copy survives even if something goes wrong with the Firebase project.
 // Privacy: this repository is public, so the log only prints totals, never titles or addresses.
 import "./quiet-quota.mjs";   // first, so it covers everything below
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 import { writeFileSync } from "node:fs";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, Timestamp, GeoPoint, DocumentReference } from "firebase-admin/firestore";
@@ -62,3 +63,5 @@ writeFileSync(out, JSON.stringify({
   collections
 }));
 console.log(`Exported ${docs} documents in ${Object.keys(collections).length} collections, for ${people} ${people === 1 ? "person" : "people"}.`);
+// This part makes the copy; the next steps (in the workflow) lock it and save it. If those fail, GitHub emails the owner.
+await recordRun(db, "offsiteBackup", `Made a copy of ${docs} documents for ${people} ${people === 1 ? "person" : "people"}; next it's locked and saved (GitHub emails you if that fails).`);

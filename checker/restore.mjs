@@ -14,6 +14,7 @@
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
+import { recordRun } from "./job-status.mjs";   // v219: a line in Admin's "Automatic jobs" card
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!raw) { console.error("Missing FIREBASE_SERVICE_ACCOUNT secret."); process.exit(1); }
@@ -54,7 +55,7 @@ const toDelete = MODE === "replace" ? [...current.values()].filter((d) => !backu
 
 console.log(`Backup of ${DATE}: ${items.length} Pagemarks. Now: ${current.size}. Mode: ${MODE}.`);
 console.log(`${DRY ? "Would bring back or reset" : "Bringing back or resetting"} ${toWrite.length}; ${DRY ? "would remove" : "removing"} ${toDelete.length} added since.`);
-if (DRY) process.exit(0);
+if (DRY) { await recordRun(db, "restore", `Report only, from the ${DATE} backup: nothing changed.`); process.exit(0); }
 
 const ops = [...toWrite.map((x) => ["set", col.doc(x.id), x.data]), ...toDelete.map((d) => ["delete", d.ref])];
 for (let i = 0; i < ops.length; i += 400) {
@@ -73,3 +74,4 @@ if (folders) {
   }
 }
 console.log("Done.");
+await recordRun(db, "restore", `Restored a library from the ${DATE} backup (${MODE}): ${toWrite.length} brought back or reset, ${toDelete.length} removed.`);
