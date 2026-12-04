@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=219";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=219";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=220";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=220";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -812,6 +812,7 @@ function startPagemarks() {
 // The save window doesn't need your whole library, only the folder list (above) and whether this
 // one page is already saved. Looking up just that page costs a few reads instead of one per
 // Pagemark, which keeps Pagemarks well inside Firebase's daily allowance.
+let quickMatches = [];   // v220: broken Pagemarks on the same website as the page being saved
 async function startQuickPagemarks() {
   const n = normalizeUrl(QUICK.url || "");
   const found = new Map();
@@ -825,6 +826,20 @@ async function startQuickPagemarks() {
     }
   }
   pagemarks = [...found.values()].filter((b) => !b.deletedAt);   // Recently deleted doesn't count as saved
+  // v220: broken Pagemarks from the same website, in case this page is where one of them went.
+  // Two small lookups (found broken by the checker, or marked broken by you), at most 3 seconds.
+  if (n && !pagemarks.length) {
+    const site = siteOf(QUICK.url);
+    const broken = new Map();
+    for (const q of [query(pmCol(), where("link.status", "==", "broken"), limit(300)), query(pmCol(), where("markedBroken", "==", true), limit(300))]) {
+      let got = null;
+      try { got = await Promise.race([getDocsFromServer(q), wait(3000).then(() => { throw new Error("slow"); })]); }
+      catch { try { got = await getDocsFromCache(q); } catch { /* not known here */ } }
+      if (got) got.forEach((d) => { const b = { id: d.id, ...d.data() }; if (!b.deletedAt && siteOf(b.url) === site && !(b.link && b.link.cert)) broken.set(d.id, b); });
+    }
+    quickMatches = [...broken.values()].sort((a, b) => dateOf(b) - dateOf(a)).slice(0, 3);
+    pagemarks.push(...quickMatches);
+  }
   pmLoaded = true;
   if (!quickOpened) { quickOpened = true; openQuick(); }
 }
@@ -1371,9 +1386,12 @@ function renderItem(b) {
     const fix = el("div", { class: "fix-row" },
       el("span", { text: b.markedBroken ? "You marked this page as broken." : `This page no longer loads${reason}.` }), " ", archiveLink());
     if (b.link && b.link.archiveUrl) fix.append(" ", el("button", { class: "btn small", text: "Use the archived copy", onclick: () => useArchive(b) }));
+    // v220: the page may live on at a new address. Edit can change it, but that wasn't obvious.
+    fix.append(" ", el("button", { class: "btn small", text: "New address…", onclick: () => openNewAddress(b) }));
     if (b.markedBroken) fix.append(" ", el("button", { class: "btn small", text: "Not broken", onclick: () => setMarkedBroken(b, false) }));
     fix.append(" ", delBtn());
     body.append(fix);
+    body.append(el("div", { class: "fix-row muted new-address-tip", text: "Found the page somewhere else? Use New address… to point this Pagemark there. Its notes, tags, star and saved date stay." }));
     if (!b.markedBroken && weakBroken(b)) body.append(el("div", { class: "fix-row" },
       el("span", { text: "Some sites turn away automated checks. If it opens for you:" }), " ",
       el("button", { class: "btn small", text: "It works", onclick: () => setConfirmed(b, true) })));
@@ -2723,11 +2741,19 @@ function openEdit(b = null) {
   $("#btn-delete").hidden = !b;
   $("#dup-warning").hidden = true;
   checkHttps(false);
-  dlgEdit.showModal();
+  if (!dlgEdit.open) dlgEdit.showModal();   // v220: it may already be open (save window → "Yes, update it")
   if (!b) $("#f-url").focus();   // Adding: start in Web address; the title above fills in once it's pasted
 }
 
 $("#btn-add").addEventListener("click", () => openEdit());
+
+// v220: Edit, ready for a new address: the old one is selected, so pasting replaces it
+function openNewAddress(b) {
+  openEdit(b);
+  $("#edit-heading").textContent = "New address";
+  const f = $("#f-url");
+  f.focus(); f.select();
+}
 
 function openQuick() {
   // The save address stays in the window's address, so reloading (Ctrl+R) brings back this form
@@ -2747,10 +2773,42 @@ function openQuick() {
   $("#btn-save").focus({ preventScroll: true });
   dlgEdit.scrollTop = 0;
   requestAnimationFrame(() => { dlgEdit.scrollTop = 0; });
+  const asking = !dup && showQuickMatches();
   fitQuick();
   // Save chosen in the panel: save straight away (it saves the same way as pressing Save here, with
   // the same family-safe check). If it's already saved, stay open and say so instead.
-  if (QUICK.auto && QUICK.title && !dup) setTimeout(() => $("#form-edit").requestSubmit(), 0);
+  // v220: also stay open to ask when it may be the new address of a broken Pagemark.
+  if (QUICK.auto && QUICK.title && !dup && !asking) setTimeout(() => $("#form-edit").requestSubmit(), 0);
+}
+
+// v220: "Is this the new address of …?" Update keeps the old Pagemark (title, folder, notes, tags,
+// star, pin and saved date) and gives it this address; the link check looks at it again tonight.
+function showQuickMatches() {
+  const box = $("#new-address-ask");
+  if (!quickMatches.length) { box.hidden = true; return false; }
+  const one = quickMatches.length === 1;
+  box.replaceChildren(
+    el("p", { class: "naa-q", text: one ? "Is this the new address of a Pagemark that no longer loads?" : "Is this the new address of one of these Pagemarks? They no longer load." }),
+    el("ul", { class: "naa-list" }, ...quickMatches.map((b) => el("li", {},
+      el("span", { class: "naa-title", text: plainTitle(b.title) || hostOf(b.url) }),
+      el("span", { class: "naa-where", text: " · " + (b.folder ? b.folder : "Unfiled") + " · saved " + fmtDate(dateOf(b)) }), " ",
+      el("button", { type: "button", class: "btn small primary", text: one ? "Yes, update it" : "Update this one", onclick: () => updateFromQuick(b) })))),
+    el("button", { type: "button", class: "btn small", text: "No, save as new", onclick: () => {
+      box.hidden = true; fitQuick();
+      if (QUICK.auto && QUICK.title) $("#form-edit").requestSubmit();
+    } }));
+  $("#f-suggest").before(box);      // near the top of the small window, like "Already saved"
+  box.hidden = false;
+  return true;
+}
+function updateFromQuick(b) {
+  const url = $("#f-url").value;
+  $("#new-address-ask").hidden = true;
+  openEdit(b);                       // the old Pagemark's title, folder, notes, tags, star and pin
+  $("#edit-heading").textContent = "Save a Pagemark";
+  $("#f-url").value = url;           // with the new address
+  fitQuick();
+  $("#form-edit").requestSubmit();
 }
 
 // Leaving quick-save: close the little window if we can, otherwise say so calmly.
@@ -4231,7 +4289,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "219";
+const APP_VERSION = "220";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {

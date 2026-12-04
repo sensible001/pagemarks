@@ -1716,3 +1716,13 @@ html.mw760 body:has(#undo-bar:not([hidden])) .main { padding-bottom: 4rem; }
 .job-late { color: var(--danger); font-weight: 700; }
 .jobs-note { margin-top: 0.75rem; }
 .lr-kept-intro { margin: 0 0 0.4rem; }
+
+/* ---------- v220: "Is this the new address of …?" in the save window, and the tip on broken rows ---------- */
+.new-address-ask { border: 1px solid var(--green-line); background: var(--accent-soft); border-radius: 8px; padding: 0.55rem 0.75rem 0.65rem; margin: 0 0 0.8rem; font-size: 0.95rem; }
+.new-address-ask[hidden] { display: none; }
+.new-address-ask .naa-q { margin: 0 0 0.35rem; font-weight: 700; }
+.new-address-ask .naa-list { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.new-address-ask .naa-list li { padding: 0.25rem 0; line-height: 1.45; }
+.new-address-ask .naa-title { font-weight: 700; }
+.new-address-ask .naa-where { color: var(--muted); }
+.new-address-tip { font-size: 0.9rem; }

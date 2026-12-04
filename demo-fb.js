@@ -114,7 +114,7 @@ function snap(ref) {
   }
   const depth = path.split("/").length + 1;
   const docs = Object.keys(store).filter((k) => k.startsWith(path + "/") && k.split("/").length === depth)
-    .filter((k) => (ref.filters || []).every(([f, op, v]) => op === "==" && store[k][f] === v))
+    .filter((k) => (ref.filters || []).every(([f, op, v]) => op === "==" && f.split(".").reduce((o, part) => (o == null ? o : o[part]), store[k]) === v))   // v220: "link.status" too
     .map((k) => ({ id: k.split("/").pop(), data: () => copy(store[k]), ref: { kind: "doc", path: k } }));
   return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f),
            metadata: META, docChanges: () => docs };
