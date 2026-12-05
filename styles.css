@@ -1192,8 +1192,8 @@ body.quiet .topbar, body.quiet .sidebar, body.quiet .skip-link, body.quiet .demo
 body.quiet #btn-filters, body.quiet #sort-wrap, body.quiet #bulk-bar, body.quiet #folder-tools, body.quiet .edit-only,
 body.quiet #guide-welcome, body.quiet #lib-welcome, body.quiet #ext-card,
 body.quiet #btn-side-librarian, body.quiet #btn-libreview, body.quiet #update-bar { display: none !important; }
-html body.quiet .layout { display: block; max-width: 1060px; padding: 4.5rem 2.5rem 4rem; }
-body.quiet .main-head { margin-bottom: 1.6rem; }
+html body.quiet .layout { display: block; max-width: 1060px; padding: 1.5rem 2.5rem 4rem; }   /* v226: 24 px at the top, like the normal view (was 72) */
+body.quiet .main-head { margin-bottom: 1rem; }   /* v226: 16 px, like the normal view */
 body.quiet #view-title { font-size: 1.5rem; }   /* v225: 24 px (was 30.4) */
 @media (max-width: 760px) { html body.quiet .layout { padding: 2rem 1.1rem 3rem; } }
 #dlg-settings .key { display: inline-block; padding: 0 0.35rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; font-size: 0.82rem; line-height: 1.45; background: var(--card); }
