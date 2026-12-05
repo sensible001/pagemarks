@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=227";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=227";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=228";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=228";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -230,8 +230,17 @@ async function loadAllowedSites() {
 // ---------- Organize mode ----------
 let editing = false;
 try { editing = localStorage.getItem("pm-editing") === "1"; } catch { /* ignore */ }
-function setEditing(on) {
+function setEditing(on, { fromAddress = false } = {}) {
+  const was = editing;
   editing = on;
+  // v228: turning Organize on adds a step, so Back (or a phone's swipe) turns it off again;
+  // Done takes that step away, so the next Back isn't wasted.
+  if (!fromAddress && pmLoaded && !QUICK) {
+    try {
+      if (on && !was) history.pushState({ pmOrg: 1, enter: 1 }, "", location.href);
+      else if (!on && was && history.state && history.state.enter) history.back();
+    } catch { /* ignore */ }
+  }
   try { localStorage.setItem("pm-editing", on ? "1" : "0"); } catch { /* ignore */ }
   if (!on) selected.clear();
   document.body.classList.toggle("editing", on);
@@ -1667,7 +1676,7 @@ function syncAddress(push = false) {
   const h = viewToHash(view);
   if (location.hash === h || (!h && !location.hash)) return;
   const url = location.pathname + location.search + h;
-  try { push ? history.pushState(null, "", url) : history.replaceState(null, "", url); } catch { /* ignore */ }
+  try { push ? history.pushState({ pmOrg: editing ? 1 : 0 }, "", url) : history.replaceState(history.state, "", url); } catch { /* ignore */ }
 }
 // Back, Forward, or an address typed or opened from a bookmark
 function showAddressView({ first = false } = {}) {
@@ -1675,12 +1684,17 @@ function showAddressView({ first = false } = {}) {
   let v = hashToView(location.hash || "");
   if (!v) return;
   if (!viewExists(v)) v = { type: "home", value: null };
-  if (ORGANIZE_VIEWS.includes(v.type) && !editing) { view = v; setEditing(true); }
+  if (ORGANIZE_VIEWS.includes(v.type) && !editing) { view = v; setEditing(true, { fromAddress: true }); }
   if (first) { view = v; syncAddress(); return; }   // the first drawing follows straight after
   if (!sameView(v, view)) setView(v, { fromAddress: true });
   else syncAddress();
 }
-window.addEventListener("popstate", () => showAddressView());
+window.addEventListener("popstate", (e) => {
+  showAddressView();
+  // v228: stepping back past where Organize was turned on turns it off
+  const v = hashToView(location.hash || "");
+  if (editing && !(e.state && e.state.pmOrg) && !(v && ORGANIZE_VIEWS.includes(v.type))) setEditing(false, { fromAddress: true });
+});
 window.addEventListener("hashchange", () => showAddressView());
 
 // ---------- Search ----------
@@ -4385,7 +4399,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "227";
+const APP_VERSION = "228";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
