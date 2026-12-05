@@ -11,8 +11,8 @@ import {
   writeBatch, serverTimestamp, Timestamp, getDocsFromServer, getDocsFromCache, getDocFromServer, query, limit, increment, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
-import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=226";
-import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=226";
+import { checkPagemark, quickCheck, textAllowed, familyDnsAllows, REFUSAL_MESSAGE } from "./content-rules.js?v=227";
+import { ALLOWED_SITES, setExtraAllowed } from "./allowed-sites.js?v=227";
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -819,6 +819,7 @@ function startPagemarks() {
       setDoc(metaRef(), { homePins, homeWide, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
     }
     metaLoaded = true;
+    if (pmLoaded && view.type === "folder" && !allFolderPaths().includes(view.value)) view = { type: "home", value: null };   // v227
     render();
     if (!QUICK) syncFolders();
   }, (err) => console.error(err));
@@ -832,7 +833,9 @@ function startPagemarks() {
     trashed = everything.filter((b) => b.deletedAt);
     if (!trashPurged) { trashPurged = true; purgeTrash(); }
     if (!pmLoaded && pagemarks.some((b) => b.starred) && view.type === "all") view = { type: "home", value: null };
+    const firstLoad = !pmLoaded;
     pmLoaded = true;
+    if (firstLoad) showAddressView({ first: true });   // v227: open the view the address names
     render();
     syncFolders();
     buttonHello();
@@ -1119,7 +1122,7 @@ $("#fv-import").addEventListener("click", () => $("#file-import").click());
 $("#fv-add").addEventListener("click", () => $("#btn-add").click());
 
 function render() {
-  try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); buttonSend(); }
+  try { renderMain(); } finally { renderFirstVisit(); renderHealthReport(); buttonSend(); syncAddress(); }
 }
 
 // The daily report: one calm line at the top of Home after each link check. It says how many
@@ -1613,16 +1616,72 @@ async function updateLink(b) {
   });
 }
 
-function setView(v) {
+function setView(v, { fromAddress = false } = {}) {
   closeAdmin();
   hideUndo();
   view = v;
   clearSearch();   // search covers everything, so going somewhere ends it
   selected.clear();
   document.querySelector(".sidebar").classList.remove("open");
+  if (!fromAddress) syncAddress(true);   // v227: a new step for Back
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// ---------- v227: each view has its own address ----------
+// Home is www.pagemarks.com; the others go after the #, which never reaches the server, so this
+// works on any static host (GitHub Pages, Cloudflare Pages). Back and Forward step through views,
+// and Refresh keeps your place. Folder "Music / Guitar" is #folder=Music/Guitar, spaces as +.
+const ORGANIZE_VIEWS = ["ok", "broken", "moved", "unknown", "unsafe", "changed", "http", "trash"];
+const ADDRESS_VIEWS = ["all", "later", "unfiled", ...ORGANIZE_VIEWS];
+const addrPart = (t) => t.replace(/%/g, "%25").replace(/\+/g, "%2B").replace(/#/g, "%23").replace(/ /g, "+");
+const addrUnpart = (t) => { const u = t.replace(/\+/g, " "); try { return decodeURIComponent(u); } catch { return u; } };
+function viewToHash(v) {
+  if (v.type === "folder" && v.value) return "#folder=" + v.value.split(" / ").map(addrPart).join("/");
+  if (v.type === "tag" && v.value) return "#tag=" + addrPart(v.value);
+  if (v.type === "libreview") return "#suggestions";
+  if (ADDRESS_VIEWS.includes(v.type)) return "#" + v.type;
+  return "";   // Home
+}
+// The view an address names, or null when the # belongs to something else (#edit=, #save?, …)
+function hashToView(h) {
+  if (!h || h === "#") return { type: "home", value: null };
+  let m;
+  if ((m = /^#folder=(.+)$/.exec(h))) return { type: "folder", value: cleanFolder(addrUnpart(m[1])) };
+  if ((m = /^#tag=(.+)$/.exec(h))) return { type: "tag", value: addrUnpart(m[1]) };
+  if (h === "#suggestions") return { type: "libreview", value: null };
+  return ADDRESS_VIEWS.includes(h.slice(1)) ? { type: h.slice(1), value: null } : null;
+}
+const sameView = (a, b) => a.type === b.type && (a.value || null) === (b.value || null);
+// Can this view be shown? A folder or tag that's gone (renamed, deleted, an old bookmark) can't.
+function viewExists(v) {
+  if (v.type === "folder") return allFolderPaths().includes(v.value) || !metaLoaded;
+  if (v.type === "tag") return pagemarks.some((b) => (b.tags || []).includes(v.value));
+  if (v.type === "libreview") return reviewOpen() || lrAll().length > 0;
+  return true;
+}
+// Put the current view in the address bar: push = a new step for Back; otherwise replace this one
+function syncAddress(push = false) {
+  if (QUICK || !pmLoaded) return;
+  if (location.hash && hashToView(location.hash) === null) return;   // another link (#edit=…) is being handled
+  const h = viewToHash(view);
+  if (location.hash === h || (!h && !location.hash)) return;
+  const url = location.pathname + location.search + h;
+  try { push ? history.pushState(null, "", url) : history.replaceState(null, "", url); } catch { /* ignore */ }
+}
+// Back, Forward, or an address typed or opened from a bookmark
+function showAddressView({ first = false } = {}) {
+  if (QUICK || !pmLoaded) return;
+  let v = hashToView(location.hash || "");
+  if (!v) return;
+  if (!viewExists(v)) v = { type: "home", value: null };
+  if (ORGANIZE_VIEWS.includes(v.type) && !editing) { view = v; setEditing(true); }
+  if (first) { view = v; syncAddress(); return; }   // the first drawing follows straight after
+  if (!sameView(v, view)) setView(v, { fromAddress: true });
+  else syncAddress();
+}
+window.addEventListener("popstate", () => showAddressView());
+window.addEventListener("hashchange", () => showAddressView());
 
 // ---------- Search ----------
 // Search always covers all your Pagemarks. Going to any page (Home, a folder, a tag) clears it.
@@ -4326,7 +4385,7 @@ closeOnOutsideClick($("#dlg-tidy"));
 
 // ---------- Version check ----------
 // Each release bumps APP_VERSION here, version.json, and the ?v= numbers in index.html.
-const APP_VERSION = "226";
+const APP_VERSION = "227";
 $("#app-version").textContent = APP_VERSION;
 async function checkForUpdate() {
   try {
